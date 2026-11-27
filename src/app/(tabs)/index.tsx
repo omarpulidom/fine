@@ -32,6 +32,7 @@ import {
   getScheduledMovements,
   getSkippedOccurrences,
   nextOccurrenceDate,
+  occurrenceDatesThrough,
   type ScheduledMovement,
   skipScheduledOccurrence,
 } from "@/features/finance/scheduledMovements";
@@ -136,6 +137,43 @@ export default function HomeTab() {
       ledger.cardActivity
         .filter((activity) => activity.effectiveDate === selectedDateKey && activity.type === "payment")
         .reduce((sum, activity) => sum + activity.amountCents, 0);
+  const selectedConcepts = (type: "income" | "expense") => {
+    const descriptions = selectedDay > 0
+      ? [
+          ...movements
+            .filter((movement) =>
+              movement.type === type &&
+              !movement.cardId &&
+              occurrenceDatesThrough(movement, selectedDateKey).some((date) =>
+                date === selectedDateKey && !completedOccurrences.has(`${movement.id}:${date}`),
+              ),
+            )
+            .map((movement) => movement.description),
+          ...(type === "expense"
+            ? cardPayments
+                .filter((payment) => payment.date === selectedDateKey && payment.amountCents > 0)
+                .map((payment) => {
+                  const cardId = ledger.cycles.find((cycle) => cycle.id === payment.cycleId)?.cardId;
+                  const cardName = ledger.cards.find((card) => card.id === cardId)?.name;
+                  return cardName ? `Pago ${cardName}` : "Pago de tarjeta";
+                })
+            : []),
+        ]
+      : [
+          ...ledger.completedMovements
+            .filter((movement) => movement.effectiveDate === selectedDateKey && movement.type === type)
+            .map((movement) => movement.description),
+          ...(type === "expense"
+            ? ledger.cardActivity
+                .filter((activity) => activity.effectiveDate === selectedDateKey && activity.type === "payment")
+                .map((activity) => activity.description || "Pago de tarjeta")
+            : []),
+        ];
+    return [...new Set(descriptions.map((description) => description.trim()).filter(Boolean))].join(", ") ||
+      (type === "income" ? "Ingreso" : "Gasto");
+  };
+  const incomeConcept = selectedIncomeCents > 0 ? selectedConcepts("income") : "";
+  const expenseConcept = selectedExpenseCents > 0 ? selectedConcepts("expense") : "";
 
   const chartPadding = 12;
   const historyDays = Math.max(0, history.length - 1);
@@ -148,6 +186,10 @@ export default function HomeTab() {
       ? todayX + (selectedDay / historyDays) * (todayX - chartPadding)
       : todayX +
         (selectedDay / horizonDays) * (chartWidth - chartPadding - todayX);
+  const paymentDayIndices = [...new Set(cardPayments
+    .filter((payment) => payment.amountCents > 0)
+    .map((payment) => projection.findIndex((point) => point.date === payment.date))
+    .filter((index) => index > 0))];
   const baselineY = 216;
   const balances = [...history, ...projection].map(
     (point) => point.balanceCents,
@@ -423,6 +465,21 @@ export default function HomeTab() {
                       strokeDasharray="1 10"
                       strokeLinecap="round"
                     />
+                    {paymentDayIndices.map((day) => {
+                      const x = todayX + (day / horizonDays) * (chartWidth - chartPadding - todayX);
+                      return (
+                        <Line
+                          key={`card-payment-${day}`}
+                          x1={x}
+                          x2={x}
+                          y1={28}
+                          y2={baselineY}
+                          stroke="#929292"
+                          strokeWidth={1.5}
+                          strokeDasharray="2 5"
+                        />
+                      );
+                    })}
                     {balanceCents !== null && (
                       <>
                         <Path
@@ -462,9 +519,8 @@ export default function HomeTab() {
                           x2={selectedX}
                           y1={28}
                           y2={baselineY}
-                          stroke="#c5c5c5"
+                          stroke={paymentDayIndices.includes(selectedDay) ? "#737373" : "#c5c5c5"}
                           strokeWidth={1}
-                          strokeDasharray="2 5"
                         />
                         <Circle
                           cx={selectedX}
@@ -480,8 +536,8 @@ export default function HomeTab() {
                       pointerEvents="none"
                       accessible
                       accessibilityLabel={[
-                        selectedIncomeCents > 0 ? `Ingresos ${formatMoney(selectedIncomeCents)}` : null,
-                        selectedExpenseCents > 0 ? `Gastos ${formatMoney(selectedExpenseCents)}` : null,
+                        selectedIncomeCents > 0 ? `${incomeConcept}, ingreso ${formatMoney(selectedIncomeCents)}` : null,
+                        selectedExpenseCents > 0 ? `${expenseConcept}, gasto ${formatMoney(selectedExpenseCents)}` : null,
                       ].filter(Boolean).join(", ")}
                       onLayout={(event) => setBadgeWidth(event.nativeEvent.layout.width)}
                       style={{
@@ -497,27 +553,24 @@ export default function HomeTab() {
                       }}
                     >
                       {selectedIncomeCents > 0 && (
-                        <Text
-                          numberOfLines={1}
-                          adjustsFontSizeToFit
-                          style={{ color: "#fff", fontFamily: "Inter_300Light", fontSize: 14 }}
-                        >
-                          +{formatMoney(selectedIncomeCents)}
-                        </Text>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
+                          <Text numberOfLines={1} style={{ color: "#d0d0d0", fontFamily: font.regular, fontSize: 11, flexShrink: 1, maxWidth: 150 }}>
+                            {incomeConcept}
+                          </Text>
+                          <Text style={{ color: "#fff", fontFamily: "Inter_300Light", fontSize: 14 }}>
+                            +{formatMoney(selectedIncomeCents)}
+                          </Text>
+                        </View>
                       )}
                       {selectedExpenseCents > 0 && (
-                        <Text
-                          numberOfLines={1}
-                          adjustsFontSizeToFit
-                          style={{
-                            color: "#aaa",
-                            fontFamily: "Inter_300Light",
-                            fontSize: 14,
-                            marginTop: selectedIncomeCents > 0 ? 2 : 0,
-                          }}
-                        >
-                          −{formatMoney(selectedExpenseCents)}
-                        </Text>
+                        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: selectedIncomeCents > 0 ? 2 : 0 }}>
+                          <Text numberOfLines={1} style={{ color: "#aaa", fontFamily: font.regular, fontSize: 11, flexShrink: 1, maxWidth: 150 }}>
+                            {expenseConcept}
+                          </Text>
+                          <Text style={{ color: "#aaa", fontFamily: "Inter_300Light", fontSize: 14 }}>
+                            −{formatMoney(selectedExpenseCents)}
+                          </Text>
+                        </View>
                       )}
                     </View>
                   )}
@@ -554,7 +607,8 @@ export default function HomeTab() {
                   style={{
                     flexDirection: "row",
                     justifyContent: "center",
-                    gap: 20,
+                    alignItems: "center",
+                    gap: 12,
                     marginTop: -32,
                   }}
                 >
@@ -592,6 +646,12 @@ export default function HomeTab() {
                       </Text>
                     </View>
                   ))}
+                  {paymentDayIndices.length > 0 && (
+                    <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
+                      <View style={{ height: 12, borderLeftWidth: 1.5, borderLeftColor: "#929292", borderStyle: "dashed" }} />
+                      <Text style={{ color: MUTED, fontFamily: font.regular, fontSize: 11 }}>Pago tarjeta</Text>
+                    </View>
+                  )}
                 </View>
                 <View
                   style={{
