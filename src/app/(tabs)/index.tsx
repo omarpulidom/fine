@@ -1,7 +1,7 @@
 import * as Icon from "@/components/ui/PhosphorIcons";
 import { useFocusEffect } from "@react-navigation/native";
 import { useRouter } from "expo-router";
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   Alert,
   Pressable,
@@ -11,6 +11,7 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { subscribeSync } from "@/lib/cloud/financeSync";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 import { AccountsHub, getAccountsHubHeight } from "@/components/finance/AccountsHub";
 import { ScheduledMovementsList } from "@/components/finance/ScheduledMovementsList";
@@ -78,6 +79,12 @@ export default function HomeTab() {
       setSelectedDay(0);
     }, []),
   );
+  useEffect(() => subscribeSync((_next, remoteApplied) => {
+    if (!remoteApplied) return;
+    setLedger(getLedger());
+    setMovements(getScheduledMovements());
+    setSkippedOccurrences(getSkippedOccurrences());
+  }), []);
   const todayKey = localDateKey(today);
   const completedOccurrences = useMemo(
     () =>
@@ -361,6 +368,13 @@ export default function HomeTab() {
           paddingBottom: 48,
         }}
       >
+        <Pressable
+          accessibilityLabel="Configuración"
+          onPress={() => router.push('/settings' as never)}
+          style={{ position: 'absolute', right: 24, top: 10, zIndex: 2, padding: 10 }}
+        >
+          <Icon.GearIcon size={21} color={MUTED} />
+        </Pressable>
         <View
           style={{
             alignItems: "center",
