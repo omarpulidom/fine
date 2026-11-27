@@ -9,6 +9,7 @@
       "expo-dev-client",
       "expo-router",
       "expo-font",
+      "expo-secure-store",
       [
         "expo-asset",
         {
