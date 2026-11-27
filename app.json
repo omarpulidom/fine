@@ -2,7 +2,7 @@
   "expo": {
     "name": "fine",
     "slug": "fine",
-    "version": "1.2.0",
+    "version": "2.0.0",
     "runtimeVersion": {
       "policy": "fingerprint"
     },
