@@ -12,13 +12,10 @@ type Props = {
   visible: boolean
   onClose: () => void
   children: ReactNode
+  dark?: boolean
 }
 
-export function AppBottomSheet({
-  visible,
-  onClose,
-  children,
-}: Props) {
+export function AppBottomSheet({ visible, onClose, children, dark = false }: Props) {
   const sheetRef = useRef<BottomSheetModal>(null)
   const { height } = useWindowDimensions()
 
@@ -53,10 +50,10 @@ export function AppBottomSheet({
       backdropComponent={backdrop}
       backgroundStyle={{
         borderRadius: 24,
-        backgroundColor: '#fff',
+        backgroundColor: dark ? '#101010' : '#fff',
       }}
       handleIndicatorStyle={{
-        backgroundColor: '#d0d0d0',
+        backgroundColor: dark ? '#777' : '#d0d0d0',
       }}
       onDismiss={onClose}
     >

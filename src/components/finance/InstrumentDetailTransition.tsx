@@ -1,4 +1,4 @@
-import * as Icon from '@/components/ui/PhosphorIcons'
+import { XIcon } from 'phosphor-react-native'
 import { FinanceIcon } from '@/components/ui/FinanceIcon'
 import {
   createContext,
@@ -188,7 +188,7 @@ function TransitionOverlay({
             top: insets.top + 22,
           }}
         >
-          <Icon.XIcon size={23} color='#101010' />
+          <XIcon size={23} color='#101010' />
         </View>
         <View
           style={{
@@ -263,23 +263,28 @@ export function InstrumentDetailTransitionProvider({ children }: { children: Rea
     if (rect.width > 0 && rect.height > 0) rows.current.set(`${kind}:${id}`, rect)
   }, [])
 
-  const openFromList = useCallback((args: Omit<Transition, 'direction' | 'ledger'>) => {
-    if (transitionRef.current) return
-    progress.value = 0
-    rows.current.set(keyOf(args.instrument), args.rect)
-    origin.current = {
-      instrument: args.instrument,
-      rect: args.rect,
-    }
-    setHasListOrigin(true)
-    const next: Transition = {
-      ...args,
-      direction: 'open',
-      ledger: getLedger(),
-    }
-    transitionRef.current = next
-    setTransition(next)
-  }, [progress])
+  const openFromList = useCallback(
+    (args: Omit<Transition, 'direction' | 'ledger'>) => {
+      if (transitionRef.current) return
+      progress.value = 0
+      rows.current.set(keyOf(args.instrument), args.rect)
+      origin.current = {
+        instrument: args.instrument,
+        rect: args.rect,
+      }
+      setHasListOrigin(true)
+      const next: Transition = {
+        ...args,
+        direction: 'open',
+        ledger: getLedger(),
+      }
+      transitionRef.current = next
+      setTransition(next)
+    },
+    [
+      progress,
+    ],
+  )
 
   const closeToList = useCallback(
     (args: Omit<Transition, 'direction' | 'ledger' | 'rect'>) => {

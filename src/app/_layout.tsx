@@ -2,14 +2,15 @@ import '../global.css'
 import { useFonts } from '@expo-google-fonts/inter'
 import { Stack } from 'expo-router'
 import * as SplashScreen from 'expo-splash-screen'
-import { StatusBar } from 'expo-status-bar'
 import { useEffect } from 'react'
 import { GestureHandlerRootView } from 'react-native-gesture-handler'
 import { AppFonts } from '@/components/fonts/fonts'
 import { AppProviders } from '@/components/Providers/AppProviders'
 import { InstrumentDetailTransitionProvider } from '@/components/finance/InstrumentDetailTransition'
+import { AuthGate } from '@/components/auth/AuthGate'
+import { startFinanceSync } from '@/lib/cloud/financeSync'
 
-SplashScreen.preventAutoHideAsync()
+void SplashScreen.preventAutoHideAsync()
 
 function RootStack() {
   return (
@@ -27,13 +28,8 @@ export default function RootLayout() {
   })
 
   useEffect(() => {
-    if (loaded || error) {
-      SplashScreen.hideAsync()
-    }
-  }, [
-    loaded,
-    error,
-  ])
+    return startFinanceSync()
+  }, [])
 
   if (!loaded && !error) {
     return null
@@ -45,11 +41,12 @@ export default function RootLayout() {
         flex: 1,
       }}
     >
-      <StatusBar style='dark' backgroundColor='#f6f6f6' />
       <AppProviders>
-        <InstrumentDetailTransitionProvider>
-          <RootStack />
-        </InstrumentDetailTransitionProvider>
+        <AuthGate>
+          <InstrumentDetailTransitionProvider>
+            <RootStack />
+          </InstrumentDetailTransitionProvider>
+        </AuthGate>
       </AppProviders>
     </GestureHandlerRootView>
   )

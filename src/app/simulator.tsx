@@ -1,12 +1,18 @@
-import * as Icon from '@/components/ui/PhosphorIcons'
-import { BottomSheetTextInput } from '@gorhom/bottom-sheet'
+import { ArrowLeftIcon, XIcon } from 'phosphor-react-native'
 import { useFocusEffect } from '@react-navigation/native'
 import { useRouter } from 'expo-router'
-import { useCallback, useMemo, useState } from 'react'
-import { Pressable, ScrollView, Text, useWindowDimensions, View } from 'react-native'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import {
+  BackHandler,
+  Pressable,
+  ScrollView,
+  Text,
+  TextInput,
+  useWindowDimensions,
+  View,
+} from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Svg, { Line, Path } from 'react-native-svg'
-import { AppBottomSheet } from '@/components/ui/AppBottomSheet'
 import { DateField } from '@/components/ui/DateField'
 import { addDaysKey, formatShortDateKey, localDateKey } from '@/features/finance/dates'
 import { allocateInstallments } from '@/features/finance/installments'
@@ -34,8 +40,14 @@ export default function SimulatorScreen() {
   const [movements, setMovements] = useState(getScheduledMovements)
   const [skippedOccurrences, setSkippedOccurrences] = useState(getSkippedOccurrences)
   const [todayKey, setTodayKey] = useState(localDateKey(new Date()))
-  const [open, setOpen] = useState(false)
-  const [scenario, setScenario] = useState<PurchaseScenario | null>(null)
+  const [formOpen, setFormOpen] = useState(false)
+  const [editingId, setEditingId] = useState<string | null>(null)
+  const [scenarios, setScenarios] = useState<
+    {
+      id: string
+      purchase: PurchaseScenario
+    }[]
+  >([])
   const [amount, setAmount] = useState('')
   const [purchaseDate, setPurchaseDate] = useState(todayKey)
   const [method, setMethod] = useState<'cash' | 'card' | 'msi'>('cash')
@@ -45,6 +57,7 @@ export default function SimulatorScreen() {
   const [paymentAmount, setPaymentAmount] = useState('')
   const [paymentDate, setPaymentDate] = useState('')
   const [includePayments, setIncludePayments] = useState(false)
+  const [horizonDays, setHorizonDays] = useState<90 | 180 | 365>(90)
   const [selectedDay, setSelectedDay] = useState(30)
   const [error, setError] = useState('')
 
@@ -56,6 +69,16 @@ export default function SimulatorScreen() {
       setTodayKey(localDateKey(new Date()))
     }, []),
   )
+  useEffect(() => {
+    if (!formOpen) return
+    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
+      setFormOpen(false)
+      return true
+    })
+    return () => subscription.remove()
+  }, [
+    formOpen,
+  ])
 
   const completed = useMemo(
     () =>
@@ -68,19 +91,51 @@ export default function SimulatorScreen() {
       skippedOccurrences,
     ],
   )
-  const cardPayments = projectedCardPayments(ledger, movements, todayKey, 90, completed)
+  const cardPayments = projectedCardPayments(ledger, movements, todayKey, horizonDays, completed)
   const baseline = projectLiquidity(
     totalLiquidity(ledger),
     todayKey,
     movements,
-    90,
+    horizonDays,
     cardPayments,
     completed,
   )
   const simulation = useMemo(() => {
-    if (!scenario) return null
+    if (!scenarios.length) return null
     try {
-      return simulatePurchase(baseline, todayKey, ledger, scenario)
+      return scenarios.reduce(
+        (combined, { purchase }, index) => {
+          const result = simulatePurchase(combined.points, todayKey, ledger, purchase)
+          return {
+            points: result.points,
+            debtIncreaseCents: combined.debtIncreaseCents + result.debtIncreaseCents,
+            payments: [
+              ...combined.payments,
+              ...result.payments.map((payment) => ({
+                ...payment,
+                purchaseNumber: index + 1,
+              })),
+            ],
+            cardPaymentDates:
+              purchase.method === 'cash'
+                ? combined.cardPaymentDates
+                : [
+                    ...combined.cardPaymentDates,
+                    ...result.payments.map((payment) => payment.date),
+                  ],
+          }
+        },
+        {
+          points: baseline,
+          debtIncreaseCents: 0,
+          payments: [] as {
+            date: string
+            amountCents: number
+            purchaseNumber: number
+          }[],
+          cardPaymentDates: [] as string[],
+        },
+      )
     } catch {
       return null
     }
@@ -88,23 +143,26 @@ export default function SimulatorScreen() {
     baseline,
     todayKey,
     ledger,
-    scenario,
+    scenarios,
   ])
   const cycles = ledger.cycles
-    .filter((cycle) => cycle.cardId === cardId)
+    .filter((cycle) => cycle.cardId === cardId && cycle.cutoffDate >= purchaseDate)
     .sort((a, b) => a.cutoffDate.localeCompare(b.cutoffDate))
+  const selectedCycleId = cycles.some((cycle) => cycle.id === firstCycleId)
+    ? firstCycleId
+    : (cycles[0]?.id ?? '')
   let previewPayments: {
     date: string
     amountCents: number
   }[] = []
-  if (method === 'msi' && includePayments && cardId && firstCycleId) {
+  if (method === 'msi' && includePayments && cardId && selectedCycleId) {
     try {
       const cents = parseAmount(amount)
       if (cents) {
         previewPayments = allocateInstallments(
           ledger.cycles,
           cardId,
-          firstCycleId,
+          selectedCycleId,
           Number(months),
           cents,
         ).map((part) => ({
@@ -117,12 +175,46 @@ export default function SimulatorScreen() {
     }
   }
 
+  function openNewPurchase() {
+    setEditingId(null)
+    setAmount('')
+    setPurchaseDate(todayKey)
+    setMethod('cash')
+    setCardId(ledger.cards[0]?.id ?? '')
+    setFirstCycleId('')
+    setMonths('3')
+    setPaymentAmount('')
+    setPaymentDate('')
+    setIncludePayments(false)
+    setError('')
+    setFormOpen(true)
+  }
+
+  function editPurchase(id: string, purchase: PurchaseScenario) {
+    setEditingId(id)
+    setAmount(formatMoney(purchase.amountCents).replace(/[^\d.,]/g, ''))
+    setPurchaseDate(purchase.purchaseDate)
+    setMethod(purchase.method)
+    setCardId(purchase.method === 'cash' ? '' : purchase.cardId)
+    setFirstCycleId(purchase.method === 'msi' ? purchase.firstCycleId : '')
+    setMonths(purchase.method === 'msi' ? String(purchase.months) : '3')
+    setPaymentAmount(
+      purchase.method === 'card' && purchase.payments[0]
+        ? formatMoney(purchase.payments[0].amountCents).replace(/[^\d.,]/g, '')
+        : '',
+    )
+    setPaymentDate(purchase.method === 'card' ? (purchase.payments[0]?.date ?? '') : '')
+    setIncludePayments(purchase.method === 'msi' ? purchase.includePayments : false)
+    setError('')
+    setFormOpen(true)
+  }
+
   function apply() {
     try {
       const amountCents = parseAmount(amount)
       if (!amountCents || amountCents <= 0) throw new Error('Ingresa un importe mayor que cero')
-      if (purchaseDate > addDaysKey(todayKey, 90)) {
-        throw new Error('Elige una fecha dentro de los próximos 90 días')
+      if (purchaseDate > addDaysKey(todayKey, horizonDays)) {
+        throw new Error(`Elige una fecha dentro de los próximos ${horizonDays} días`)
       }
       let next: PurchaseScenario
       if (method === 'cash')
@@ -156,13 +248,30 @@ export default function SimulatorScreen() {
           amountCents,
           purchaseDate,
           cardId,
-          firstCycleId,
+          firstCycleId: selectedCycleId,
           months: Number(months),
           includePayments,
         }
       simulatePurchase(baseline, todayKey, ledger, next)
-      setScenario(next)
-      setOpen(false)
+      setScenarios((current) =>
+        editingId
+          ? current.map((item) =>
+              item.id === editingId
+                ? {
+                    ...item,
+                    purchase: next,
+                  }
+                : item,
+            )
+          : [
+              ...current,
+              {
+                id: `${Date.now()}-${Math.random()}`,
+                purchase: next,
+              },
+            ],
+      )
+      setFormOpen(false)
       setSelectedDay(30)
     } catch (caught) {
       setError(caught instanceof Error ? caught.message : 'No se pudo simular la compra')
@@ -183,11 +292,20 @@ export default function SimulatorScreen() {
     points
       .map(
         (point, index) =>
-          `${index ? 'L' : 'M'} ${12 + (index / 90) * (chartWidth - 24)} ${y(point.balanceCents)}`,
+          `${index ? 'L' : 'M'} ${12 + (index / horizonDays) * (chartWidth - 24)} ${y(point.balanceCents)}`,
       )
       .join(' ')
   const baseValue = baseline[selectedDay]?.balanceCents ?? 0
   const scenarioValue = simulation?.points[selectedDay]?.balanceCents ?? baseValue
+  const cardPaymentDates = [
+    ...new Set([
+      ...cardPayments.filter((payment) => payment.amountCents > 0).map((payment) => payment.date),
+      ...(simulation?.cardPaymentDates ?? []),
+    ]),
+  ]
+  const cardPaymentDayIndices = cardPaymentDates
+    .map((date) => baseline.findIndex((point) => point.date === date))
+    .filter((index) => index > 0)
   const field = (
     label: string,
     value: string,
@@ -209,7 +327,7 @@ export default function SimulatorScreen() {
       >
         {label}
       </Text>
-      <BottomSheetTextInput
+      <TextInput
         value={value}
         onChangeText={(value) => change(decimal ? formatMoneyInput(value) : value)}
         placeholder={placeholder}
@@ -225,8 +343,9 @@ export default function SimulatorScreen() {
       />
     </View>
   )
-  const choice = (label: string, selected: boolean, press: () => void) => (
+  const choice = (label: string, selected: boolean, press: () => void, key?: string) => (
     <Pressable
+      key={key}
       onPress={press}
       style={{
         paddingHorizontal: 12,
@@ -246,6 +365,234 @@ export default function SimulatorScreen() {
       </Text>
     </Pressable>
   )
+
+  if (formOpen)
+    return (
+      <SafeAreaView
+        style={{
+          flex: 1,
+          backgroundColor: '#f6f6f6',
+        }}
+      >
+        <ScrollView
+          automaticallyAdjustKeyboardInsets
+          keyboardShouldPersistTaps='handled'
+          contentContainerStyle={{
+            paddingHorizontal: 24,
+            paddingBottom: 60,
+          }}
+        >
+          <Pressable
+            onPress={() => setFormOpen(false)}
+            style={{
+              marginTop: 16,
+              marginBottom: 30,
+            }}
+            accessibilityRole='button'
+            accessibilityLabel='Volver al simulador'
+          >
+            <ArrowLeftIcon size={22} color={ink} />
+          </Pressable>
+
+          <Text
+            style={{
+              fontFamily: semibold,
+              fontSize: 29,
+              color: ink,
+            }}
+          >
+            {editingId ? 'Editar compra' : 'Nueva compra'}
+          </Text>
+          {field('Importe', amount, setAmount, '0.00', true)}
+          <DateField
+            label='Fecha de compra'
+            value={purchaseDate}
+            onChange={setPurchaseDate}
+            minimumDate={todayKey}
+            maximumDate={addDaysKey(todayKey, horizonDays)}
+          />
+          <Text
+            style={{
+              fontFamily: medium,
+              color: muted,
+              fontSize: 13,
+              marginTop: 20,
+            }}
+          >
+            Medio de pago
+          </Text>
+          <View
+            style={{
+              flexDirection: 'row',
+              gap: 7,
+              marginTop: 9,
+            }}
+          >
+            {choice('Efectivo/débito', method === 'cash', () => setMethod('cash'))}
+            {choice('Tarjeta', method === 'card', () => setMethod('card'))}
+            {choice('MSI', method === 'msi', () => setMethod('msi'))}
+          </View>
+          {method !== 'cash' && (
+            <>
+              <Text
+                style={{
+                  fontFamily: medium,
+                  color: muted,
+                  fontSize: 13,
+                  marginTop: 20,
+                }}
+              >
+                Tarjeta
+              </Text>
+              <ScrollView
+                horizontal
+                contentContainerStyle={{
+                  gap: 8,
+                }}
+                style={{
+                  marginTop: 9,
+                }}
+              >
+                {ledger.cards.map((card) =>
+                  choice(
+                    card.name,
+                    card.id === cardId,
+                    () => {
+                      setCardId(card.id)
+                      setFirstCycleId('')
+                    },
+                    card.id,
+                  ),
+                )}
+              </ScrollView>
+            </>
+          )}
+          {method === 'card' && (
+            <>
+              <Text
+                style={{
+                  fontFamily: regular,
+                  color: muted,
+                  fontSize: 12,
+                  marginTop: 16,
+                }}
+              >
+                El pago es opcional. Solo un pago con fecha e importe explícitos reduce la liquidez.
+              </Text>
+              {field('Pago hipotético (opcional)', paymentAmount, setPaymentAmount, '0.00', true)}
+              <DateField
+                label='Fecha del pago hipotético'
+                value={paymentDate}
+                onChange={setPaymentDate}
+                minimumDate={purchaseDate}
+                clearable
+              />
+            </>
+          )}
+          {method === 'msi' && (
+            <>
+              {field('Número de mensualidades (2–36)', months, setMonths, '3')}
+              <Text
+                style={{
+                  fontFamily: medium,
+                  color: muted,
+                  fontSize: 13,
+                  marginTop: 20,
+                }}
+              >
+                Primer ciclo confirmado
+              </Text>
+              <ScrollView
+                horizontal
+                contentContainerStyle={{
+                  gap: 8,
+                }}
+                style={{
+                  marginTop: 9,
+                }}
+              >
+                {cycles.map((cycle) =>
+                  choice(
+                    formatShortDateKey(cycle.cutoffDate),
+                    cycle.id === selectedCycleId,
+                    () => setFirstCycleId(cycle.id),
+                    cycle.id,
+                  ),
+                )}
+              </ScrollView>
+              <Pressable
+                onPress={() => setIncludePayments(!includePayments)}
+                style={{
+                  marginTop: 18,
+                }}
+              >
+                <Text
+                  style={{
+                    fontFamily: medium,
+                    color: ink,
+                  }}
+                >
+                  {includePayments ? '●' : '○'} Simular pago de cada cuota en su fecha límite
+                </Text>
+              </Pressable>
+              <Text
+                style={{
+                  fontFamily: regular,
+                  color: muted,
+                  fontSize: 12,
+                  marginTop: 8,
+                }}
+              >
+                Usa los importes y vencimientos de los ciclos confirmados. Revísalos en Tarjetas.
+              </Text>
+              {previewPayments.map((payment, index) => (
+                <Text
+                  key={`${payment.date}-${index}`}
+                  style={{
+                    fontFamily: regular,
+                    color: muted,
+                    fontSize: 12,
+                    marginTop: 7,
+                  }}
+                >
+                  {formatShortDateKey(payment.date)} · {formatMoney(payment.amountCents)}
+                </Text>
+              ))}
+            </>
+          )}
+          {!!error && (
+            <Text
+              style={{
+                fontFamily: regular,
+                color: '#b83232',
+                marginTop: 16,
+              }}
+            >
+              {error}
+            </Text>
+          )}
+          <Pressable
+            onPress={apply}
+            style={{
+              backgroundColor: ink,
+              borderRadius: 12,
+              alignItems: 'center',
+              padding: 16,
+              marginTop: 24,
+            }}
+          >
+            <Text
+              style={{
+                color: '#fff',
+                fontFamily: medium,
+              }}
+            >
+              {editingId ? 'Guardar cambios' : 'Añadir compra'}
+            </Text>
+          </Pressable>
+        </ScrollView>
+      </SafeAreaView>
+    )
 
   return (
     <SafeAreaView
@@ -267,7 +614,7 @@ export default function SimulatorScreen() {
             marginBottom: 38,
           }}
         >
-          <Icon.ArrowLeftIcon size={22} color={ink} />
+          <ArrowLeftIcon size={22} color={ink} />
         </Pressable>
         <Text
           style={{
@@ -289,10 +636,7 @@ export default function SimulatorScreen() {
           Explora cómo cambiaría tu liquidez. Este escenario no se guarda.
         </Text>
         <Pressable
-          onPress={() => {
-            setError('')
-            setOpen(true)
-          }}
+          onPress={openNewPurchase}
           style={{
             marginTop: 26,
             backgroundColor: ink,
@@ -307,27 +651,88 @@ export default function SimulatorScreen() {
               fontFamily: medium,
             }}
           >
-            {scenario ? 'Editar escenario' : 'Crear escenario'}
+            Añadir compra
           </Text>
         </Pressable>
-        {scenario && (
-          <Pressable
-            onPress={() => setScenario(null)}
+        {scenarios.map(({ id, purchase }, index) => (
+          <View
+            key={id}
             style={{
+              flexDirection: 'row',
               alignItems: 'center',
-              padding: 15,
+              marginTop: 12,
+              paddingVertical: 12,
+              borderBottomWidth: 1,
+              borderBottomColor: '#e7e7e7',
             }}
           >
-            <Text
+            <Pressable
+              onPress={() => editPurchase(id, purchase)}
               style={{
-                color: muted,
-                fontFamily: medium,
+                flex: 1,
+              }}
+              accessibilityRole='button'
+            >
+              <Text
+                style={{
+                  fontFamily: medium,
+                  color: ink,
+                  fontSize: 15,
+                }}
+              >
+                Compra {index + 1} ·{' '}
+                {purchase.method === 'cash'
+                  ? 'Efectivo/débito'
+                  : `${ledger.cards.find((card) => card.id === purchase.cardId)?.name ?? 'Tarjeta'}${purchase.method === 'msi' ? ` · ${purchase.months} MSI` : ''}`}
+              </Text>
+              <Text
+                style={{
+                  fontFamily: regular,
+                  color: muted,
+                  fontSize: 13,
+                  marginTop: 3,
+                }}
+              >
+                {formatShortDateKey(purchase.purchaseDate)} · {formatMoney(purchase.amountCents)}
+              </Text>
+            </Pressable>
+            <Pressable
+              onPress={() => setScenarios((current) => current.filter((item) => item.id !== id))}
+              accessibilityRole='button'
+              accessibilityLabel={`Eliminar compra ${index + 1}`}
+              style={{
+                padding: 10,
               }}
             >
-              Descartar escenario
-            </Text>
-          </Pressable>
-        )}
+              <XIcon size={18} color={muted} />
+            </Pressable>
+          </View>
+        ))}
+        <View
+          style={{
+            flexDirection: 'row',
+            gap: 8,
+            marginTop: 18,
+          }}
+        >
+          {(
+            [
+              90,
+              180,
+              365,
+            ] as const
+          ).map((days) =>
+            choice(
+              `${days} días`,
+              horizonDays === days,
+              () => {
+                setHorizonDays(days)
+                setSelectedDay((current) => Math.min(current, days))
+              },
+              String(days),
+            ),
+          )}
+        </View>
         <View
           style={{
             marginTop: 30,
@@ -371,7 +776,7 @@ export default function SimulatorScreen() {
                 marginTop: 7,
               }}
             >
-              Compra cargada a tarjeta: {formatMoney(simulation.debtIncreaseCents)}
+              Compras con tarjeta: {formatMoney(simulation.debtIncreaseCents)}
             </Text>
           )}
         </View>
@@ -383,8 +788,10 @@ export default function SimulatorScreen() {
               Math.max(
                 0,
                 Math.min(
-                  90,
-                  Math.round(((event.nativeEvent.locationX - 12) / (chartWidth - 24)) * 90),
+                  horizonDays,
+                  Math.round(
+                    ((event.nativeEvent.locationX - 12) / (chartWidth - 24)) * horizonDays,
+                  ),
                 ),
               ),
             )
@@ -394,8 +801,10 @@ export default function SimulatorScreen() {
               Math.max(
                 0,
                 Math.min(
-                  90,
-                  Math.round(((event.nativeEvent.locationX - 12) / (chartWidth - 24)) * 90),
+                  horizonDays,
+                  Math.round(
+                    ((event.nativeEvent.locationX - 12) / (chartWidth - 24)) * horizonDays,
+                  ),
                 ),
               ),
             )
@@ -405,17 +814,31 @@ export default function SimulatorScreen() {
           }}
         >
           <Svg width={chartWidth} height={chartHeight}>
+            {cardPaymentDayIndices.map((day) => {
+              const x = 12 + (day / horizonDays) * (chartWidth - 24)
+              return (
+                <Line
+                  key={`card-payment-${day}`}
+                  x1={x}
+                  x2={x}
+                  y1={12}
+                  y2={chartHeight - 12}
+                  stroke='#929292'
+                  strokeWidth={1.5}
+                  strokeDasharray='2 5'
+                />
+              )
+            })}
             <Path d={path(baseline)} fill='none' stroke='#bdbdbd' strokeWidth={3} />
             {simulation && (
               <Path d={path(simulation.points)} fill='none' stroke={ink} strokeWidth={3} />
             )}
             <Line
-              x1={12 + (selectedDay / 90) * (chartWidth - 24)}
-              x2={12 + (selectedDay / 90) * (chartWidth - 24)}
+              x1={12 + (selectedDay / horizonDays) * (chartWidth - 24)}
+              x2={12 + (selectedDay / horizonDays) * (chartWidth - 24)}
               y1={12}
               y2={chartHeight - 12}
-              stroke='#ddd'
-              strokeDasharray='3 5'
+              stroke={cardPaymentDayIndices.includes(selectedDay) ? '#737373' : '#ddd'}
             />
           </Svg>
         </View>
@@ -426,7 +849,8 @@ export default function SimulatorScreen() {
             fontSize: 12,
           }}
         >
-          Gris: liquidez base · Negro: escenario · Desliza para elegir fecha
+          Gris: liquidez base · Negro: compras simuladas
+          {cardPaymentDayIndices.length > 0 ? ' · Punteado: pago de tarjeta' : ''}
         </Text>
         {simulation && (
           <View
@@ -444,18 +868,23 @@ export default function SimulatorScreen() {
               Pagos hipotéticos
             </Text>
             {simulation.payments.length ? (
-              simulation.payments.map((payment, index) => (
-                <Text
-                  key={`${payment.date}-${index}`}
-                  style={{
-                    fontFamily: regular,
-                    color: muted,
-                    marginTop: 10,
-                  }}
-                >
-                  {formatShortDateKey(payment.date)} · {formatMoney(payment.amountCents)}
-                </Text>
-              ))
+              [
+                ...simulation.payments,
+              ]
+                .sort((a, b) => a.date.localeCompare(b.date))
+                .map((payment, index) => (
+                  <Text
+                    key={`${payment.date}-${index}`}
+                    style={{
+                      fontFamily: regular,
+                      color: muted,
+                      marginTop: 10,
+                    }}
+                  >
+                    Compra {payment.purchaseNumber} · {formatShortDateKey(payment.date)} ·{' '}
+                    {formatMoney(payment.amountCents)}
+                  </Text>
+                ))
             ) : (
               <Text
                 style={{
@@ -470,190 +899,6 @@ export default function SimulatorScreen() {
           </View>
         )}
       </ScrollView>
-      <AppBottomSheet visible={open} onClose={() => setOpen(false)}>
-        <Text
-          style={{
-            fontFamily: semibold,
-            fontSize: 20,
-            color: ink,
-          }}
-        >
-          Compra hipotética
-        </Text>
-        {field('Importe', amount, setAmount, '0.00', true)}
-        <DateField
-          label='Fecha de compra'
-          value={purchaseDate}
-          onChange={setPurchaseDate}
-          minimumDate={todayKey}
-          maximumDate={addDaysKey(todayKey, 90)}
-        />
-        <Text
-          style={{
-            fontFamily: medium,
-            color: muted,
-            fontSize: 13,
-            marginTop: 20,
-          }}
-        >
-          Medio de pago
-        </Text>
-        <View
-          style={{
-            flexDirection: 'row',
-            gap: 7,
-            marginTop: 9,
-          }}
-        >
-          {choice('Efectivo/débito', method === 'cash', () => setMethod('cash'))}
-          {choice('Tarjeta', method === 'card', () => setMethod('card'))}
-          {choice('MSI', method === 'msi', () => setMethod('msi'))}
-        </View>
-        {method !== 'cash' && (
-          <>
-            <Text
-              style={{
-                fontFamily: medium,
-                color: muted,
-                fontSize: 13,
-                marginTop: 20,
-              }}
-            >
-              Tarjeta
-            </Text>
-            <ScrollView
-              horizontal
-              style={{
-                marginTop: 9,
-              }}
-            >
-              {ledger.cards.map((card) =>
-                choice(card.name, card.id === cardId, () => {
-                  setCardId(card.id)
-                  setFirstCycleId('')
-                }),
-              )}
-            </ScrollView>
-          </>
-        )}
-        {method === 'card' && (
-          <>
-            <Text
-              style={{
-                fontFamily: regular,
-                color: muted,
-                fontSize: 12,
-                marginTop: 16,
-              }}
-            >
-              El pago es opcional. Solo un pago con fecha e importe explícitos reduce la liquidez.
-            </Text>
-            {field('Pago hipotético (opcional)', paymentAmount, setPaymentAmount, '0.00', true)}
-            <DateField
-              label='Fecha del pago hipotético'
-              value={paymentDate}
-              onChange={setPaymentDate}
-              minimumDate={purchaseDate}
-              clearable
-            />
-          </>
-        )}
-        {method === 'msi' && (
-          <>
-            {field('Número de mensualidades (2–36)', months, setMonths, '3')}
-            <Text
-              style={{
-                fontFamily: medium,
-                color: muted,
-                fontSize: 13,
-                marginTop: 20,
-              }}
-            >
-              Primer ciclo confirmado
-            </Text>
-            <ScrollView
-              horizontal
-              style={{
-                marginTop: 9,
-              }}
-            >
-              {cycles.map((cycle) =>
-                choice(formatShortDateKey(cycle.cutoffDate), cycle.id === firstCycleId, () =>
-                  setFirstCycleId(cycle.id),
-                ),
-              )}
-            </ScrollView>
-            <Pressable
-              onPress={() => setIncludePayments(!includePayments)}
-              style={{
-                marginTop: 18,
-              }}
-            >
-              <Text
-                style={{
-                  fontFamily: medium,
-                  color: ink,
-                }}
-              >
-                {includePayments ? '●' : '○'} Simular pago de cada cuota en su fecha límite
-              </Text>
-            </Pressable>
-            <Text
-              style={{
-                fontFamily: regular,
-                color: muted,
-                fontSize: 12,
-                marginTop: 8,
-              }}
-            >
-              Usa los importes y vencimientos de los ciclos confirmados. Revísalos en Tarjetas.
-            </Text>
-            {previewPayments.map((payment, index) => (
-              <Text
-                key={`${payment.date}-${index}`}
-                style={{
-                  fontFamily: regular,
-                  color: muted,
-                  fontSize: 12,
-                  marginTop: 7,
-                }}
-              >
-                {formatShortDateKey(payment.date)} · {formatMoney(payment.amountCents)}
-              </Text>
-            ))}
-          </>
-        )}
-        {!!error && (
-          <Text
-            style={{
-              fontFamily: regular,
-              color: '#b83232',
-              marginTop: 16,
-            }}
-          >
-            {error}
-          </Text>
-        )}
-        <Pressable
-          onPress={apply}
-          style={{
-            backgroundColor: ink,
-            borderRadius: 12,
-            alignItems: 'center',
-            padding: 16,
-            marginTop: 24,
-          }}
-        >
-          <Text
-            style={{
-              color: '#fff',
-              fontFamily: medium,
-            }}
-          >
-            Comparar escenario
-          </Text>
-        </Pressable>
-      </AppBottomSheet>
     </SafeAreaView>
   )
 }

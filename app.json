@@ -2,13 +2,17 @@
   "expo": {
     "name": "fine",
     "slug": "fine",
-    "version": "1.2.0",
+    "version": "2.1.0",
+    "runtimeVersion": {
+      "policy": "fingerprint"
+    },
     "scheme": "fine",
     "platforms": ["ios", "android"],
     "plugins": [
       "expo-dev-client",
       "expo-router",
       "expo-font",
+      "expo-secure-store",
       [
         "expo-asset",
         {
@@ -44,7 +48,7 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "4",
+      "buildNumber": "6",
       "appleTeamId": "C5TXZNQR66"
     },
     "android": {
@@ -53,13 +57,20 @@
         "backgroundColor": "#ffffff"
       },
       "package": "com.pm.fine",
-      "versionCode": 4
+      "versionCode": 6
     },
     "extra": {
       "router": {
         "origin": false
+      },
+      "eas": {
+        "projectId": "799ab1c7-5d91-4411-a4bc-9a95e74a981f"
       }
     },
-    "owner": "omarf045"
+    "owner": "omarf045",
+    "updates": {
+      "url": "https://u.expo.dev/799ab1c7-5d91-4411-a4bc-9a95e74a981f",
+      "checkAutomatically": "ON_LOAD"
+    }
   }
 }

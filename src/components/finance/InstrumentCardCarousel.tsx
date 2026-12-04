@@ -76,16 +76,28 @@ export function InstrumentCardCarousel({
   useEffect(() => {
     if (!transitionTo) return
     transitionHandled.current = false
-    const targetIndex = instruments.findIndex((item) =>
-      item.id === transitionTo.id && item.kind === transitionTo.kind)
-    if (targetIndex >= 0) scrollRef.current?.scrollTo({ x: targetIndex * interval, animated: true })
-  }, [transitionTo, instruments, interval])
+    const targetIndex = instruments.findIndex(
+      (item) => item.id === transitionTo.id && item.kind === transitionTo.kind,
+    )
+    if (targetIndex >= 0)
+      scrollRef.current?.scrollTo({
+        x: targetIndex * interval,
+        animated: true,
+      })
+  }, [
+    transitionTo,
+    instruments,
+    interval,
+  ])
 
   const finishPage = (page: number) => {
     if (transitionTo) {
       const target = instruments[page]
-      if (!transitionHandled.current && target?.id === transitionTo.id &&
-        target.kind === transitionTo.kind) {
+      if (
+        !transitionHandled.current &&
+        target?.id === transitionTo.id &&
+        target.kind === transitionTo.kind
+      ) {
         transitionHandled.current = true
         onTransitionEnd?.()
       }
@@ -117,7 +129,11 @@ export function InstrumentCardCarousel({
                 params: {
                   accountId: target.id,
                   swipe: '1',
-                  ...(returnTo ? { returnTo } : {}),
+                  ...(returnTo
+                    ? {
+                        returnTo,
+                      }
+                    : {}),
                 },
               }
             : {
@@ -125,7 +141,11 @@ export function InstrumentCardCarousel({
                 params: {
                   cardId: target.id,
                   swipe: '1',
-                  ...(returnTo ? { returnTo } : {}),
+                  ...(returnTo
+                    ? {
+                        returnTo,
+                      }
+                    : {}),
                 },
               },
         )

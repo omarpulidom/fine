@@ -1,5 +1,5 @@
 import { FinanceIcon, type FinanceIconName } from '@/components/ui/FinanceIcon'
-import { Image, type ImageSourcePropType, Pressable, Text, View } from 'react-native'
+import { Image, type ImageSourcePropType, Pressable, StyleSheet, Text, View } from 'react-native'
 import { formatMoney } from '@/features/finance/money'
 
 type Action = {
@@ -14,6 +14,7 @@ type Props = {
   bank: string
   amountCents: number
   isCreditCard: boolean
+  amountDueCents?: number
   image?: ImageSourcePropType | null
   actions: Action[]
   showImage?: boolean
@@ -85,6 +86,7 @@ export function InstrumentDetailHeader({
   bank,
   amountCents,
   isCreditCard,
+  amountDueCents,
   image,
   actions,
   showImage = true,
@@ -116,6 +118,7 @@ export function InstrumentDetailHeader({
             {name}
           </Text>
           <Text
+            numberOfLines={1}
             style={{
               fontFamily: regular,
               fontSize: 13,
@@ -138,7 +141,7 @@ export function InstrumentDetailHeader({
               color: muted,
             }}
           >
-            {isCreditCard ? 'Deuda actual' : 'Saldo actual'}
+            {isCreditCard ? 'Saldo a pagar' : 'Saldo actual'}
           </Text>
           <Text
             numberOfLines={1}
@@ -151,7 +154,7 @@ export function InstrumentDetailHeader({
               marginTop: 3,
             }}
           >
-            {formatMoney(amountCents)}
+            {formatMoney(amountDueCents ?? amountCents)}
           </Text>
         </View>
       </View>
@@ -160,7 +163,7 @@ export function InstrumentDetailHeader({
           flexDirection: 'row',
           justifyContent: 'space-around',
           marginTop: 28,
-          marginBottom: 28,
+          marginBottom: amountDueCents === undefined ? 28 : 24,
         }}
       >
         {actions.map((action) => (
@@ -201,6 +204,70 @@ export function InstrumentDetailHeader({
           </Pressable>
         ))}
       </View>
+      {amountDueCents !== undefined && (
+        <View
+          style={{
+            backgroundColor: '#fff',
+            borderRadius: 16,
+            paddingHorizontal: 16,
+            paddingVertical: 4,
+            marginBottom: 6,
+          }}
+        >
+          {(
+            [
+              [
+                'Deuda actual',
+                amountCents - amountDueCents,
+              ],
+              [
+                'Deuda total',
+                amountCents,
+              ],
+            ] as const
+          ).map(([label, cents], index) => (
+            <View
+              key={label}
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 16,
+                minHeight: 42,
+                paddingVertical: 8,
+                borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
+                borderTopColor: '#e8e8e8',
+              }}
+            >
+              <Text
+                style={{
+                  fontFamily: regular,
+                  fontSize: 13,
+                  color: muted,
+                }}
+              >
+                {label}
+              </Text>
+              <Text
+                numberOfLines={1}
+                adjustsFontSizeToFit
+                minimumFontScale={0.7}
+                style={{
+                  fontFamily: medium,
+                  fontVariant: [
+                    'tabular-nums',
+                  ],
+                  fontSize: 14,
+                  color: ink,
+                  flexShrink: 1,
+                }}
+              >
+                {formatMoney(cents)}
+              </Text>
+            </View>
+          ))}
+        </View>
+      )}
     </>
   )
 }

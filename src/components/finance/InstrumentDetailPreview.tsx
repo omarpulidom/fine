@@ -1,4 +1,4 @@
-import * as Icon from '@/components/ui/PhosphorIcons'
+import { PencilSimpleIcon, TrashIcon } from 'phosphor-react-native'
 import { FinanceIcon } from '@/components/ui/FinanceIcon'
 import { Text, View } from 'react-native'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -8,6 +8,7 @@ import { formatShortDateKey, localDateKey } from '@/features/finance/dates'
 import {
   type BillingCycle,
   completedScheduledOccurrenceKeys,
+  currentStatementDebtCents,
   type Ledger,
   projectedCardPayments,
   statementAmountCents,
@@ -58,10 +59,20 @@ export function InstrumentDetailPreview({
     .filter((cycle) => statementAmountCents(ledger, cycle.id) > cycle.paidAmountCents)
     .sort((left, right) => comparePaymentCycles(left, right, todayKey))[0]
   const nextPayment = card
-    ? projectedCardPayments(ledger, getScheduledMovements(), todayKey, 180,
-        new Set([...getSkippedOccurrences(), ...completedScheduledOccurrenceKeys(ledger)]))
-        .filter((payment) => payment.date >= todayKey &&
-          cardCycles.some((cycle) => cycle.id === payment.cycleId))
+    ? projectedCardPayments(
+        ledger,
+        getScheduledMovements(),
+        todayKey,
+        180,
+        new Set([
+          ...getSkippedOccurrences(),
+          ...completedScheduledOccurrenceKeys(ledger),
+        ]),
+      )
+        .filter(
+          (payment) =>
+            payment.date >= todayKey && cardCycles.some((cycle) => cycle.id === payment.cycleId),
+        )
         .sort((left, right) => left.date.localeCompare(right.date))[0]
     : undefined
   const nextPaymentCycle = cardCycles.find((cycle) => cycle.id === nextPayment?.cycleId)
@@ -126,6 +137,7 @@ export function InstrumentDetailPreview({
         }
         amountCents={account?.balanceCents ?? card?.currentDebtCents ?? 0}
         isCreditCard={Boolean(card)}
+        amountDueCents={card ? currentStatementDebtCents(ledger, card.id, todayKey) : undefined}
         showImage={false}
         actions={
           account
@@ -259,14 +271,16 @@ export function InstrumentDetailPreview({
                 {item.sign}
                 {formatMoney(item.amountCents)}
               </Text>
-              {card && <Icon.TrashIcon size={16} color='#888' />}
+              {card && <TrashIcon size={16} color='#888' />}
             </View>
           ))
         ) : (
           <EmptyState
-            message={account
-              ? 'Los ingresos y gastos de esta cuenta aparecerán aquí.'
-              : 'Las compras y pagos de esta tarjeta aparecerán aquí.'}
+            message={
+              account
+                ? 'Los ingresos y gastos de esta cuenta aparecerán aquí.'
+                : 'Las compras y pagos de esta tarjeta aparecerán aquí.'
+            }
           />
         )}
         {activity.length > 3 && (
@@ -332,7 +346,7 @@ export function InstrumentDetailPreview({
               {nextCycle.automatic && !nextCycle.dueDateConfirmed ? ' estimado' : ''}
             </Text>
           </View>
-          <Icon.PencilSimpleIcon size={17} color='#888' />
+          <PencilSimpleIcon size={17} color='#888' />
         </View>
       )}
     </View>

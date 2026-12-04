@@ -21,8 +21,18 @@ const MONTH_NAMES = [
 ] as const
 
 const SHORT_MONTH_NAMES = [
-  'ENE', 'FEB', 'MAR', 'ABR', 'MAY', 'JUN',
-  'JUL', 'AGO', 'SEP', 'OCT', 'NOV', 'DIC',
+  'ENE',
+  'FEB',
+  'MAR',
+  'ABR',
+  'MAY',
+  'JUN',
+  'JUL',
+  'AGO',
+  'SEP',
+  'OCT',
+  'NOV',
+  'DIC',
 ] as const
 
 export function formatShortDateKey(dateKey: string): string {

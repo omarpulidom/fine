@@ -1,8 +1,22 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
 import { useEffect, useRef, useState } from 'react'
-import { Keyboard, Platform, Pressable, type StyleProp, Text, View, type ViewStyle } from 'react-native'
+import {
+  Keyboard,
+  Platform,
+  Pressable,
+  type StyleProp,
+  Text,
+  View,
+  type ViewStyle,
+} from 'react-native'
 import { AppBottomSheet } from '@/components/ui/AppBottomSheet'
-import { formatDateDisplay, isDateKey, localDateKey } from '@/features/finance/dates'
+import { CaretRightIcon } from 'phosphor-react-native'
+import {
+  formatDateDisplay,
+  formatShortDateKey,
+  isDateKey,
+  localDateKey,
+} from '@/features/finance/dates'
 
 type Props = {
   label: string
@@ -13,6 +27,7 @@ type Props = {
   placeholder?: string
   clearable?: boolean
   compact?: boolean
+  inline?: boolean
   style?: StyleProp<ViewStyle>
 }
 
@@ -29,6 +44,7 @@ export function DateField({
   placeholder = 'Seleccionar fecha',
   clearable = false,
   compact = false,
+  inline = false,
   style,
 }: Props) {
   const [visible, setVisible] = useState(false)
@@ -74,7 +90,11 @@ export function DateField({
   }
 
   const display = toDate(value)
-  const formatted = display ? formatDateDisplay(display) : placeholder
+  const formatted = display
+    ? inline
+      ? formatShortDateKey(value)
+      : formatDateDisplay(display)
+    : placeholder
 
   function closePicker() {
     setVisible(false)
@@ -87,42 +107,68 @@ export function DateField({
     <View
       style={[
         {
-          marginTop: 20,
+          marginTop: inline ? 0 : 20,
         },
         style,
       ]}
     >
-      <Text
-        style={{
-          fontFamily: 'Inter_500Medium',
-          fontSize: 13,
-          color: '#888',
-        }}
-      >
-        {label}
-      </Text>
+      {!inline && (
+        <Text
+          style={{
+            fontFamily: 'Inter_500Medium',
+            fontSize: 13,
+            color: '#888',
+          }}
+        >
+          {label}
+        </Text>
+      )}
       <Pressable
         onPress={open}
         accessibilityRole='button'
         accessibilityLabel={`${label}: ${formatted}`}
-        style={{
-          borderBottomWidth: 1,
-          borderBottomColor: '#ddd',
-          paddingVertical: 12,
-        }}
+        style={
+          inline
+            ? {
+                flexDirection: 'row',
+                alignItems: 'center',
+                minHeight: 48,
+                gap: 8,
+                paddingVertical: 8,
+              }
+            : {
+                borderBottomWidth: 1,
+                borderBottomColor: '#ddd',
+                paddingVertical: 12,
+              }
+        }
       >
+        {inline && (
+          <Text
+            style={{
+              fontFamily: 'Inter_400Regular',
+              fontSize: 14,
+              color: '#101010',
+            }}
+          >
+            {label}
+          </Text>
+        )}
         <Text
           style={{
-            fontFamily: 'Inter_400Regular',
-            fontSize: compact ? 13 : 16,
+            fontFamily: inline ? 'Inter_500Medium' : 'Inter_400Regular',
+            fontSize: inline ? 14 : compact ? 13 : 16,
+            flex: inline ? 1 : undefined,
+            textAlign: inline ? 'right' : undefined,
             lineHeight: compact ? 19 : 22,
             flexShrink: 1,
             color: display ? '#101010' : '#bbb',
-            textTransform: 'capitalize',
+            textTransform: inline ? undefined : 'capitalize',
           }}
         >
           {formatted}
         </Text>
+        {inline && <CaretRightIcon size={13} color='#747474' />}
       </Pressable>
       {clearable && !!value && (
         <Pressable
@@ -143,10 +189,7 @@ export function DateField({
         </Pressable>
       )}
       {Platform.OS === 'ios' && (
-        <AppBottomSheet
-          visible={visible}
-          onClose={closePicker}
-        >
+        <AppBottomSheet visible={visible} onClose={closePicker}>
           <Text
             style={{
               fontFamily: 'Inter_600SemiBold',

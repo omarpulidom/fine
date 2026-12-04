@@ -22,12 +22,7 @@ const regular = 'Inter_400Regular'
 const medium = 'Inter_500Medium'
 const semibold = 'Inter_600SemiBold'
 
-export function ScheduledMovementForm({
-  todayKey,
-  ledger,
-  initial,
-  onSave,
-}: Props) {
+export function ScheduledMovementForm({ todayKey, ledger, initial, onSave }: Props) {
   const { accounts, cards } = ledger
   const [type, setType] = useState<DraftMovement['type']>('expense')
   const [amount, setAmount] = useState('')
@@ -38,12 +33,12 @@ export function ScheduledMovementForm({
   const [startDate, setStartDate] = useState(addDaysKey(todayKey, 1))
   const [recurrence, setRecurrence] = useState<DraftMovement['recurrence']>(undefined)
   const [recurrenceInterval, setRecurrenceInterval] = useState('1')
-  const [recurrenceUnit, setRecurrenceUnit] = useState<NonNullable<DraftMovement['recurrenceUnit']>>('months')
+  const [recurrenceUnit, setRecurrenceUnit] =
+    useState<NonNullable<DraftMovement['recurrenceUnit']>>('months')
   const [endDateInput, setEndDateInput] = useState('')
   const [error, setError] = useState('')
-  const firstCardCycle = type === 'expense' && cardId
-    ? cycleForCardPurchase(ledger, cardId, startDate)
-    : undefined
+  const firstCardCycle =
+    type === 'expense' && cardId ? cycleForCardPurchase(ledger, cardId, startDate) : undefined
   const movementTypes: DraftMovement['type'][] =
     initial?.type === 'transfer'
       ? [
@@ -75,9 +70,14 @@ export function ScheduledMovementForm({
   ])
 
   useEffect(() => {
-    setAccountId((current) => current && accounts.some((account) => account.id === current)
-      ? current : accounts[0]?.id ?? '')
-  }, [accounts])
+    setAccountId((current) =>
+      current && accounts.some((account) => account.id === current)
+        ? current
+        : (accounts[0]?.id ?? ''),
+    )
+  }, [
+    accounts,
+  ])
 
   function save() {
     const amountCents = parseAmount(amount)
@@ -100,15 +100,20 @@ export function ScheduledMovementForm({
       return
     }
     const customInterval = Number(recurrenceInterval)
-    if (recurrence === 'custom' && (!Number.isSafeInteger(customInterval) ||
-      customInterval < 1 || customInterval > 999)) {
+    if (
+      recurrence === 'custom' &&
+      (!Number.isSafeInteger(customInterval) || customInterval < 1 || customInterval > 999)
+    ) {
       setError('Escribe un intervalo entre 1 y 999.')
       return
     }
     if (type === 'expense' && cardId) {
       const card = cards.find((item) => item.id === cardId)
-      if (!card || !cycleForCardPurchase(ledger, cardId, effectiveDate) ||
-        (recurrence && !card.billingRule)) {
+      if (
+        !card ||
+        !cycleForCardPurchase(ledger, cardId, effectiveDate) ||
+        (recurrence && !card.billingRule)
+      ) {
         setError('La tarjeta necesita ciclos de pago para programar esta compra.')
         return
       }
@@ -273,25 +278,31 @@ export function ScheduledMovementForm({
               </Text>
             </Pressable>
           ))}
-          {type === 'expense' && cards.map((card) => (
-            <Pressable
-              key={card.id}
-              onPress={() => setCardId(card.id)}
-              accessibilityRole='button'
-              accessibilityLabel={`Tarjeta de crédito ${card.name}`}
-              style={{
-                marginRight: 8,
-                paddingHorizontal: 14,
-                paddingVertical: 10,
-                borderRadius: 9,
-                backgroundColor: cardId === card.id ? INK : '#f3f3f3',
-              }}
-            >
-              <Text style={{ fontFamily: medium, color: cardId === card.id ? '#fff' : INK }}>
-                TC · {card.name}
-              </Text>
-            </Pressable>
-          ))}
+          {type === 'expense' &&
+            cards.map((card) => (
+              <Pressable
+                key={card.id}
+                onPress={() => setCardId(card.id)}
+                accessibilityRole='button'
+                accessibilityLabel={`Tarjeta de crédito ${card.name}`}
+                style={{
+                  marginRight: 8,
+                  paddingHorizontal: 14,
+                  paddingVertical: 10,
+                  borderRadius: 9,
+                  backgroundColor: cardId === card.id ? INK : '#f3f3f3',
+                }}
+              >
+                <Text
+                  style={{
+                    fontFamily: medium,
+                    color: cardId === card.id ? '#fff' : INK,
+                  }}
+                >
+                  TC · {card.name}
+                </Text>
+              </Pressable>
+            ))}
         </ScrollView>
 
         {type === 'transfer' && (
@@ -406,24 +417,90 @@ export function ScheduledMovementForm({
           ))}
         </ScrollView>
         {recurrence === 'custom' && (
-          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 9, marginTop: 14 }}>
-            <Text style={{ fontFamily: medium, color: MUTED, fontSize: 13 }}>Cada</Text>
-            <TextInput value={recurrenceInterval}
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              gap: 9,
+              marginTop: 14,
+            }}
+          >
+            <Text
+              style={{
+                fontFamily: medium,
+                color: MUTED,
+                fontSize: 13,
+              }}
+            >
+              Cada
+            </Text>
+            <TextInput
+              value={recurrenceInterval}
               onChangeText={(value) => setRecurrenceInterval(value.replace(/\D/g, '').slice(0, 3))}
-              keyboardType='number-pad' accessibilityLabel='Intervalo de repetición'
-              style={{ minWidth: 42, borderBottomWidth: 1, borderBottomColor: '#ddd',
-                paddingVertical: 7, textAlign: 'center', fontFamily: medium, color: INK,
-                fontSize: 15 }} />
-            <ScrollView horizontal showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ alignItems: 'center', gap: 6 }}>
-              {([['days', 'días'], ['weeks', 'semanas'], ['months', 'meses'],
-                ['years', 'años']] as const).map(([value, label]) => (
-                <Pressable key={value} onPress={() => setRecurrenceUnit(value)}
-                  accessibilityRole='button' accessibilityState={{ selected: recurrenceUnit === value }}
-                  style={{ paddingHorizontal: 10, paddingVertical: 8, borderRadius: 999,
-                    backgroundColor: recurrenceUnit === value ? INK : '#f3f3f3' }}>
-                  <Text style={{ fontFamily: medium, fontSize: 12,
-                    color: recurrenceUnit === value ? '#fff' : INK }}>{label}</Text>
+              keyboardType='number-pad'
+              accessibilityLabel='Intervalo de repetición'
+              style={{
+                minWidth: 42,
+                borderBottomWidth: 1,
+                borderBottomColor: '#ddd',
+                paddingVertical: 7,
+                textAlign: 'center',
+                fontFamily: medium,
+                color: INK,
+                fontSize: 15,
+              }}
+            />
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={{
+                alignItems: 'center',
+                gap: 6,
+              }}
+            >
+              {(
+                [
+                  [
+                    'days',
+                    'días',
+                  ],
+                  [
+                    'weeks',
+                    'semanas',
+                  ],
+                  [
+                    'months',
+                    'meses',
+                  ],
+                  [
+                    'years',
+                    'años',
+                  ],
+                ] as const
+              ).map(([value, label]) => (
+                <Pressable
+                  key={value}
+                  onPress={() => setRecurrenceUnit(value)}
+                  accessibilityRole='button'
+                  accessibilityState={{
+                    selected: recurrenceUnit === value,
+                  }}
+                  style={{
+                    paddingHorizontal: 10,
+                    paddingVertical: 8,
+                    borderRadius: 999,
+                    backgroundColor: recurrenceUnit === value ? INK : '#f3f3f3',
+                  }}
+                >
+                  <Text
+                    style={{
+                      fontFamily: medium,
+                      fontSize: 12,
+                      color: recurrenceUnit === value ? '#fff' : INK,
+                    }}
+                  >
+                    {label}
+                  </Text>
                 </Pressable>
               ))}
             </ScrollView>
@@ -464,8 +541,15 @@ export function ScheduledMovementForm({
           )}
         </View>
         {firstCardCycle && (
-          <Text style={{ fontFamily: regular, color: MUTED, fontSize: 12, marginTop: 10 }}>
-            {recurrence ? 'Primer pago previsto' : 'Pago previsto'}: {' '}
+          <Text
+            style={{
+              fontFamily: regular,
+              color: MUTED,
+              fontSize: 12,
+              marginTop: 10,
+            }}
+          >
+            {recurrence ? 'Primer pago previsto' : 'Pago previsto'}:{' '}
             {formatShortDateKey(firstCardCycle.dueDate)}
           </Text>
         )}

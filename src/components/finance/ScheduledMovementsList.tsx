@@ -1,4 +1,4 @@
-import * as Icon from '@/components/ui/PhosphorIcons'
+import { ArrowRightIcon, XIcon } from 'phosphor-react-native'
 import { FinanceIcon } from '@/components/ui/FinanceIcon'
 import { useMemo, useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
@@ -48,10 +48,22 @@ function recurrenceLabel(movement: ScheduledMovement) {
   if (movement.recurrence === 'monthly') return 'Mensual'
   if (movement.recurrence === 'custom') {
     const count = movement.recurrenceInterval ?? 1
-    const unit = movement.recurrenceUnit === 'days' ? (count === 1 ? 'día' : 'días')
-      : movement.recurrenceUnit === 'weeks' ? (count === 1 ? 'semana' : 'semanas')
-      : movement.recurrenceUnit === 'years' ? (count === 1 ? 'año' : 'años')
-      : count === 1 ? 'mes' : 'meses'
+    const unit =
+      movement.recurrenceUnit === 'days'
+        ? count === 1
+          ? 'día'
+          : 'días'
+        : movement.recurrenceUnit === 'weeks'
+          ? count === 1
+            ? 'semana'
+            : 'semanas'
+          : movement.recurrenceUnit === 'years'
+            ? count === 1
+              ? 'año'
+              : 'años'
+            : count === 1
+              ? 'mes'
+              : 'meses'
     return `Cada ${count} ${unit}`
   }
   return null
@@ -69,7 +81,9 @@ export function ScheduledMovementsList({
   mode = 'carousel',
   onViewAll,
 }: Props) {
-  const [selectedFilters, setSelectedFilters] = useState<Filter[]>(['all'])
+  const [selectedFilters, setSelectedFilters] = useState<Filter[]>([
+    'all',
+  ])
   const items = useMemo<ListItem[]>(() => {
     const movementItems: ListItem[] = movements.flatMap((movement) => {
       const date = nextOccurrenceDate(movement, completedOccurrences)
@@ -85,15 +99,25 @@ export function ScheduledMovementsList({
     })
     const nextPaymentByCard = new Map<string, ListItem>()
     for (const payment of projectedCardPayments(
-      ledger, movements, todayKey, 180, completedOccurrences,
+      ledger,
+      movements,
+      todayKey,
+      180,
+      completedOccurrences,
     ).sort((left, right) => left.date.localeCompare(right.date))) {
       const cycle = ledger.cycles.find((item) => item.id === payment.cycleId)
       if (cycle && !nextPaymentByCard.has(cycle.cardId)) {
-        nextPaymentByCard.set(cycle.cardId,
-          { kind: 'card', date: payment.date, amountCents: payment.amountCents, cycle })
+        nextPaymentByCard.set(cycle.cardId, {
+          kind: 'card',
+          date: payment.date,
+          amountCents: payment.amountCents,
+          cycle,
+        })
       }
     }
-    const cardItems = [...nextPaymentByCard.values()]
+    const cardItems = [
+      ...nextPaymentByCard.values(),
+    ]
     return [
       ...movementItems,
       ...cardItems,
@@ -104,17 +128,25 @@ export function ScheduledMovementsList({
     ledger,
     todayKey,
   ])
-  const selectedTypes = selectedFilters.filter((value): value is 'income' | 'expense' =>
-    value === 'income' || value === 'expense')
-  const selectedFrequencies = selectedFilters.filter((value): value is FrequencyFilter =>
-    value === 'once' || value === 'weekly' || value === 'biweekly' ||
-    value === 'monthly' || value === 'custom')
+  const selectedTypes = selectedFilters.filter(
+    (value): value is 'income' | 'expense' => value === 'income' || value === 'expense',
+  )
+  const selectedFrequencies = selectedFilters.filter(
+    (value): value is FrequencyFilter =>
+      value === 'once' ||
+      value === 'weekly' ||
+      value === 'biweekly' ||
+      value === 'monthly' ||
+      value === 'custom',
+  )
   const visibleItems = items.filter((item) => {
     if (selectedFilters.includes('all')) return true
     const type = item.kind === 'card' ? 'expense' : item.movement.type
-    const frequency = item.kind === 'card' ? 'monthly' : item.movement.recurrence ?? 'once'
-    return (selectedTypes.length === 0 || (type !== 'transfer' && selectedTypes.includes(type))) &&
+    const frequency = item.kind === 'card' ? 'monthly' : (item.movement.recurrence ?? 'once')
+    return (
+      (selectedTypes.length === 0 || (type !== 'transfer' && selectedTypes.includes(type))) &&
       (selectedFrequencies.length === 0 || selectedFrequencies.includes(frequency))
+    )
   })
   const filters = [
     {
@@ -129,21 +161,46 @@ export function ScheduledMovementsList({
       value: 'expense',
       label: 'Gastos',
     },
-    { value: 'once', label: 'Único' },
-    { value: 'weekly', label: 'Semanal' },
-    { value: 'biweekly', label: 'Quincenal' },
-    { value: 'monthly', label: 'Mensual' },
-    { value: 'custom', label: 'Personalizado' },
+    {
+      value: 'once',
+      label: 'Único',
+    },
+    {
+      value: 'weekly',
+      label: 'Semanal',
+    },
+    {
+      value: 'biweekly',
+      label: 'Quincenal',
+    },
+    {
+      value: 'monthly',
+      label: 'Mensual',
+    },
+    {
+      value: 'custom',
+      label: 'Personalizado',
+    },
   ] as const
 
   function toggleFilter(value: Filter) {
     setSelectedFilters((current) => {
-      if (value === 'all') return ['all']
+      if (value === 'all')
+        return [
+          'all',
+        ]
       const selected = current.filter((item) => item !== 'all')
       const next = selected.includes(value)
         ? selected.filter((item) => item !== value)
-        : [...selected, value]
-      return next.length ? next : ['all']
+        : [
+            ...selected,
+            value,
+          ]
+      return next.length
+        ? next
+        : [
+            'all',
+          ]
     })
   }
 
@@ -156,7 +213,9 @@ export function ScheduledMovementsList({
         (type === 'income' ? 'Ingreso' : type === 'expense' ? 'Gasto' : 'Transferencia')
       : `Pago de ${ledger.cards.find((card) => card.id === cycle?.cardId)?.name ?? 'tarjeta'}`
     const amount = movement ? movement.amountCents : item.kind === 'card' ? item.amountCents : 0
-    const accountId = movement?.accountId ??
+    const amountSign = type === 'income' ? '+' : type === 'transfer' ? '↔' : '−'
+    const accountId =
+      movement?.accountId ??
       ledger.cards.find((card) => card.id === cycle?.cardId)?.paymentSourceAccountId
     const accountName = movement?.cardId
       ? ledger.cards.find((card) => card.id === movement.cardId)?.name
@@ -164,18 +223,40 @@ export function ScheduledMovementsList({
     const purchaseCycle = movement?.cardId
       ? cycleForCardPurchase(ledger, movement.cardId, item.date)
       : undefined
-    return { movement, cycle, type, title, amount, accountName, purchaseCycle }
+    return {
+      movement,
+      cycle,
+      type,
+      title,
+      amount,
+      amountSign,
+      accountName,
+      purchaseCycle,
+    }
   }
 
   return (
     <View>
       {mode === 'carousel' && (
-        <Text style={{ color: ink, fontFamily: medium, fontSize: 14 }}>
+        <Text
+          style={{
+            color: ink,
+            fontFamily: medium,
+            fontSize: 14,
+          }}
+        >
           Movimientos programados
         </Text>
       )}
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 7,
-        marginTop: 13, marginBottom: 3 }}>
+      <View
+        style={{
+          flexDirection: 'row',
+          flexWrap: 'wrap',
+          gap: 7,
+          marginTop: 13,
+          marginBottom: 3,
+        }}
+      >
         {filters.map((option) => (
           <Pressable
             key={option.value}
@@ -210,18 +291,26 @@ export function ScheduledMovementsList({
           }}
         >
           <EmptyState
-            message={selectedFilters.includes('all')
-              ? 'Los próximos ingresos y gastos aparecerán aquí.'
-              : 'No hay movimientos con estos filtros.'} compact />
+            message={
+              selectedFilters.includes('all')
+                ? 'Los próximos ingresos y gastos aparecerán aquí.'
+                : 'No hay movimientos con estos filtros.'
+            }
+            compact
+          />
         </View>
       ) : mode === 'carousel' ? (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: 10, paddingTop: 9, paddingBottom: 4 }}
+          contentContainerStyle={{
+            gap: 10,
+            paddingTop: 9,
+            paddingBottom: 4,
+          }}
         >
           {visibleItems.slice(0, 4).map((item) => {
-            const { movement, cycle, type, title, amount } = details(item)
+            const { movement, cycle, type, title, amount, amountSign } = details(item)
             return (
               <Pressable
                 key={movement ? `movement-${movement.id}` : `card-${cycle?.id}-${item.date}`}
@@ -230,7 +319,7 @@ export function ScheduledMovementsList({
                   else if (cycle) onOpenCard(cycle.cardId)
                 }}
                 accessibilityRole='button'
-                accessibilityLabel={`${title}, ${formatShortDateKey(item.date)}, ${formatMoney(amount)}`}
+                accessibilityLabel={`${title}, ${formatShortDateKey(item.date)}, ${amountSign}${formatMoney(amount)}`}
                 style={{
                   width: 188,
                   height: 150,
@@ -243,15 +332,47 @@ export function ScheduledMovementsList({
                   justifyContent: 'space-between',
                 }}
               >
-                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
-                  <View style={{ width: 30, height: 30, borderRadius: 15,
-                    backgroundColor: '#f1f1f1', alignItems: 'center', justifyContent: 'center' }}>
-                    <FinanceIcon name={cycle || movement?.cardId ? 'credit-card' : type === 'income' ? 'arrow-down-left'
-                      : type === 'transfer' ? 'repeat' : 'arrow-up-right'} size={15} color={ink} />
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 8,
+                  }}
+                >
+                  <View
+                    style={{
+                      width: 30,
+                      height: 30,
+                      borderRadius: 15,
+                      backgroundColor: '#f1f1f1',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <FinanceIcon
+                      name={
+                        cycle || movement?.cardId
+                          ? 'credit-card'
+                          : type === 'income'
+                            ? 'arrow-down-left'
+                            : type === 'transfer'
+                              ? 'repeat'
+                              : 'arrow-up-right'
+                      }
+                      size={15}
+                      color={ink}
+                    />
                   </View>
-                  <Text numberOfLines={1}
-                    style={{ flex: 1, color: muted, fontFamily: medium, fontSize: 11 }}>
-                    {movement ? recurrenceLabel(movement) ?? 'Único' : 'Tarjeta'}
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      flex: 1,
+                      color: muted,
+                      fontFamily: medium,
+                      fontSize: 11,
+                    }}
+                  >
+                    {movement ? (recurrenceLabel(movement) ?? 'Único') : 'Tarjeta'}
                   </Text>
                   {movement && (
                     <Pressable
@@ -262,27 +383,66 @@ export function ScheduledMovementsList({
                       accessibilityRole='button'
                       accessibilityLabel={`Eliminar ${title} del ${formatShortDateKey(item.date)}`}
                       hitSlop={8}
-                      style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}
+                      style={{
+                        width: 24,
+                        height: 24,
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
                     >
-                      <Icon.XIcon size={16} color={muted} />
+                      <XIcon size={16} color={muted} />
                     </Pressable>
                   )}
                 </View>
-                <Text numberOfLines={2}
-                  style={{ color: ink, fontFamily: medium, fontSize: 15, lineHeight: 20 }}>
+                <Text
+                  numberOfLines={2}
+                  style={{
+                    color: ink,
+                    fontFamily: medium,
+                    fontSize: 15,
+                    lineHeight: 20,
+                  }}
+                >
                   {title}
                 </Text>
                 <View>
-                  <Text numberOfLines={1}
-                    style={{ color: muted, fontFamily: regular, fontSize: 11, marginBottom: 3 }}>
+                  <Text
+                    numberOfLines={1}
+                    style={{
+                      color: muted,
+                      fontFamily: regular,
+                      fontSize: 11,
+                      marginBottom: 3,
+                    }}
+                  >
                     {formatShortDateKey(item.date)}
                   </Text>
-                  <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
-                    <Text style={{ color: muted, fontFamily: regular, fontSize: 21 }}>
-                      {movement?.cardId ? '' : type === 'income' ? '+' : type === 'transfer' ? '↔' : '−'}
+                  <View
+                    style={{
+                      flexDirection: 'row',
+                      alignItems: 'baseline',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        color: muted,
+                        fontFamily: regular,
+                        fontSize: 21,
+                      }}
+                    >
+                      {amountSign}
                     </Text>
-                    <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}
-                      style={{ flex: 1, color: ink, fontFamily: medium, fontSize: 21 }}>
+                    <Text
+                      numberOfLines={1}
+                      adjustsFontSizeToFit
+                      minimumFontScale={0.75}
+                      style={{
+                        flex: 1,
+                        color: ink,
+                        fontFamily: medium,
+                        fontSize: 21,
+                      }}
+                    >
                       {formatMoney(amount)}
                     </Text>
                   </View>
@@ -306,14 +466,37 @@ export function ScheduledMovementsList({
               justifyContent: 'space-between',
             }}
           >
-            <View style={{ width: 30, height: 30, borderRadius: 15,
-              backgroundColor: '#f1f1f1', alignItems: 'center', justifyContent: 'center' }}>
-              <Icon.ArrowRightIcon size={16} color={ink} />
+            <View
+              style={{
+                width: 30,
+                height: 30,
+                borderRadius: 15,
+                backgroundColor: '#f1f1f1',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <ArrowRightIcon size={16} color={ink} />
             </View>
             <View>
-              <Text style={{ color: ink, fontFamily: medium, fontSize: 15 }}>Ver todos</Text>
+              <Text
+                style={{
+                  color: ink,
+                  fontFamily: medium,
+                  fontSize: 15,
+                }}
+              >
+                Ver todos
+              </Text>
               {visibleItems.length > 4 && (
-                <Text style={{ color: muted, fontFamily: regular, fontSize: 11, marginTop: 4 }}>
+                <Text
+                  style={{
+                    color: muted,
+                    fontFamily: regular,
+                    fontSize: 11,
+                    marginTop: 4,
+                  }}
+                >
                   +{visibleItems.length - 4} más
                 </Text>
               )}
@@ -322,117 +505,163 @@ export function ScheduledMovementsList({
         </ScrollView>
       ) : (
         visibleItems.map((item, index) => {
-          const { movement, cycle, type, title, amount, accountName, purchaseCycle } = details(item)
+          const { movement, cycle, type, title, amount, amountSign, accountName, purchaseCycle } =
+            details(item)
           const startsDateGroup = index === 0 || visibleItems[index - 1].date !== item.date
           return (
-            <View
-              key={movement ? `movement-${movement.id}` : `card-${cycle?.id}-${item.date}`}
-            >
+            <View key={movement ? `movement-${movement.id}` : `card-${cycle?.id}-${item.date}`}>
               {startsDateGroup && (
-                <Text style={{ color: muted, fontFamily: regular, fontSize: 13,
-                  marginTop: index === 0 ? 18 : 22, marginBottom: 1 }}>
-                  {item.date < todayKey ? `Pendiente desde ${formatShortDateKey(item.date)}`
+                <Text
+                  style={{
+                    color: muted,
+                    fontFamily: regular,
+                    fontSize: 13,
+                    marginTop: index === 0 ? 18 : 22,
+                    marginBottom: 1,
+                  }}
+                >
+                  {item.date < todayKey
+                    ? `Pendiente desde ${formatShortDateKey(item.date)}`
                     : formatShortDateKey(item.date)}
                 </Text>
               )}
-              <View style={{ paddingTop: startsDateGroup ? 5 : 10,
-                paddingBottom: 10, borderBottomWidth: 1,
-                borderBottomColor: '#e6e6e6' }}>
-              <Pressable
-                onPress={() => {
-                  if (movement) onEdit(movement)
-                  else if (cycle) onOpenCard(cycle.cardId)
-                }}
-                accessibilityRole='button'
-                accessibilityLabel={`${title}, ${movement?.cardId ? 'compra con tarjeta' :
-                  type === 'income' ? 'más' : 'menos'} ${formatMoney(amount)}`}
-                style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  gap: 12,
-                }}
-              >
-                <Text
-                  numberOfLines={2}
-                  style={{
-                    flex: 1,
-                    color: ink,
-                    fontFamily: medium,
-                    fontSize: 15,
-                    lineHeight: 20,
-                  }}
-                >
-                  {title}
-                </Text>
-                <Text
-                  numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.75}
-                  style={{
-                    color: ink,
-                    fontFamily: medium,
-                    fontSize: 18,
-                    maxWidth: '48%',
-                  }}
-                >
-                  <Text style={{ fontFamily: regular, color: muted }}>
-                    {movement?.cardId ? '' : type === 'income' ? '+' : type === 'transfer' ? '↔' : '−'}
-                  </Text>
-                  {formatMoney(amount)}
-                </Text>
-              </Pressable>
-              <Text numberOfLines={1} style={{ color: muted, fontFamily: regular,
-                fontSize: 12, marginTop: 4 }}>
-                {[movement ? recurrenceLabel(movement) ?? 'Único' : 'Tarjeta de crédito',
-                  accountName,
-                  purchaseCycle ? `Pago ${formatShortDateKey(purchaseCycle.dueDate)}` : null,
-                ].filter(Boolean).join(' · ')}
-              </Text>
               <View
                 style={{
-                  flexDirection: 'row',
-                  alignItems: 'center',
-                  justifyContent: 'flex-end',
-                  gap: 20,
-                  marginTop: 7,
+                  paddingTop: startsDateGroup ? 5 : 10,
+                  paddingBottom: 10,
+                  borderBottomWidth: 1,
+                  borderBottomColor: '#e6e6e6',
                 }}
               >
-                {movement ? (
-                  <>
-                    <Pressable
-                      onPress={() => onComplete(movement)}
-                      accessibilityRole='button'
-                      accessibilityLabel={`Registrar ${title} como realizado`}
-                      hitSlop={8}
-                    >
-                      <Text style={{ color: ink, fontFamily: medium, fontSize: 12 }}>
-                        Registrar
-                      </Text>
-                    </Pressable>
-                    <Pressable
-                      onPress={() => onDelete(movement, item.date)}
-                      accessibilityRole='button'
-                      accessibilityLabel={`Eliminar ${title}`}
-                      hitSlop={8}
-                    >
-                      <Text style={{ color: muted, fontFamily: regular, fontSize: 12 }}>
-                        Eliminar
-                      </Text>
-                    </Pressable>
-                  </>
-                ) : (
-                  <Pressable
-                    onPress={() => cycle && onOpenCard(cycle.cardId)}
-                    accessibilityRole='button'
-                    accessibilityLabel={`Abrir ${title}`}
-                    hitSlop={8}
+                <Pressable
+                  onPress={() => {
+                    if (movement) onEdit(movement)
+                    else if (cycle) onOpenCard(cycle.cardId)
+                  }}
+                  accessibilityRole='button'
+                  accessibilityLabel={`${title}, ${
+                    movement?.cardId ? 'compra con tarjeta' : type === 'income' ? 'más' : 'menos'
+                  } ${formatMoney(amount)}`}
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    gap: 12,
+                  }}
+                >
+                  <Text
+                    numberOfLines={2}
+                    style={{
+                      flex: 1,
+                      color: ink,
+                      fontFamily: medium,
+                      fontSize: 15,
+                      lineHeight: 20,
+                    }}
                   >
-                    <Text style={{ color: ink, fontFamily: medium, fontSize: 12 }}>
-                      Ver tarjeta
+                    {title}
+                  </Text>
+                  <Text
+                    numberOfLines={1}
+                    adjustsFontSizeToFit
+                    minimumFontScale={0.75}
+                    style={{
+                      color: ink,
+                      fontFamily: medium,
+                      fontSize: 18,
+                      maxWidth: '48%',
+                    }}
+                  >
+                    <Text
+                      style={{
+                        fontFamily: regular,
+                        color: muted,
+                      }}
+                    >
+                      {amountSign}
                     </Text>
-                  </Pressable>
-                )}
-              </View>
+                    {formatMoney(amount)}
+                  </Text>
+                </Pressable>
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    color: muted,
+                    fontFamily: regular,
+                    fontSize: 12,
+                    marginTop: 4,
+                  }}
+                >
+                  {[
+                    movement ? (recurrenceLabel(movement) ?? 'Único') : 'Tarjeta de crédito',
+                    accountName,
+                    purchaseCycle ? `Pago ${formatShortDateKey(purchaseCycle.dueDate)}` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
+                </Text>
+                <View
+                  style={{
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                    gap: 20,
+                    marginTop: 7,
+                  }}
+                >
+                  {movement ? (
+                    <>
+                      <Pressable
+                        onPress={() => onComplete(movement)}
+                        accessibilityRole='button'
+                        accessibilityLabel={`Registrar ${title} como realizado`}
+                        hitSlop={8}
+                      >
+                        <Text
+                          style={{
+                            color: ink,
+                            fontFamily: medium,
+                            fontSize: 12,
+                          }}
+                        >
+                          Registrar
+                        </Text>
+                      </Pressable>
+                      <Pressable
+                        onPress={() => onDelete(movement, item.date)}
+                        accessibilityRole='button'
+                        accessibilityLabel={`Eliminar ${title}`}
+                        hitSlop={8}
+                      >
+                        <Text
+                          style={{
+                            color: muted,
+                            fontFamily: regular,
+                            fontSize: 12,
+                          }}
+                        >
+                          Eliminar
+                        </Text>
+                      </Pressable>
+                    </>
+                  ) : (
+                    <Pressable
+                      onPress={() => cycle && onOpenCard(cycle.cardId)}
+                      accessibilityRole='button'
+                      accessibilityLabel={`Abrir ${title}`}
+                      hitSlop={8}
+                    >
+                      <Text
+                        style={{
+                          color: ink,
+                          fontFamily: medium,
+                          fontSize: 12,
+                        }}
+                      >
+                        Ver tarjeta
+                      </Text>
+                    </Pressable>
+                  )}
+                </View>
               </View>
             </View>
           )
