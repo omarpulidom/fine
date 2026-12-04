@@ -15,6 +15,7 @@ import { subscribeSync } from "@/lib/cloud/financeSync";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 import { AccountsHub, getAccountsHubHeight } from "@/components/finance/AccountsHub";
 import { DailyMovementsSheet } from "@/components/finance/DailyMovementsSheet";
+import { MovementRegistrationSheet } from "@/components/finance/MovementRegistrationSheet";
 import { ScheduledMovementsList } from "@/components/finance/ScheduledMovementsList";
 import { dailyMovements } from "@/features/finance/dailyMovements";
 import { formatDateDisplay, localDateKey } from "@/features/finance/dates";
@@ -71,6 +72,7 @@ export default function HomeTab() {
   const [selectedDay, setSelectedDay] = useState(0);
   const [badgeWidth, setBadgeWidth] = useState(80);
   const [showDayDetails, setShowDayDetails] = useState(false);
+  const [showMovementForm, setShowMovementForm] = useState(false);
   const [horizonDays, setHorizonDays] = useState<30 | 60 | 90 | 180>(30);
   const [today, setToday] = useState(() => new Date());
   useFocusEffect(
@@ -695,11 +697,7 @@ export default function HomeTab() {
                   onSimulate={() => router.push('/simulator')}
                   onStatistics={() => router.push('/stats')}
                   onHistory={() => router.push('/movements')}
-                  onRegisterMovement={() => router.push(
-                    ledger.accounts.length
-                      ? { pathname: '/movements', params: { create: '1' } }
-                      : { pathname: '/accounts', params: { create: '1' } },
-                  )}
+                  onRegisterMovement={() => setShowMovementForm(true)}
                 />
             </View>
           </ScrollView>
@@ -784,6 +782,17 @@ export default function HomeTab() {
         onClose={() => setShowDayDetails(false)}
         dateLabel={formatDay(selectedDate)}
         movements={selectedMovements}
+      />
+      <MovementRegistrationSheet
+        ledger={ledger}
+        todayKey={todayKey}
+        movement={showMovementForm ? null : undefined}
+        onClose={() => setShowMovementForm(false)}
+        onSave={setLedger}
+        onAddInstrument={() => {
+          setShowMovementForm(false);
+          router.push("/add-instrument");
+        }}
       />
     </SafeAreaView>
   );
