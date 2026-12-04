@@ -19,6 +19,7 @@ import { SafeAreaView } from 'react-native-safe-area-context'
 import { useSharedValue } from 'react-native-reanimated'
 import { AppBottomSheet } from '@/components/ui/AppBottomSheet'
 import { DateField } from '@/components/ui/DateField'
+import { CardActivityForm } from '@/components/finance/CardActivityForm'
 import { EmptyState } from '@/components/ui/EmptyState'
 import { InstrumentCardCarousel } from '@/components/finance/InstrumentCardCarousel'
 import type { Instrument } from '@/components/finance/InstrumentCardCarousel'
@@ -27,13 +28,11 @@ import { InstrumentDetailMorph } from '@/components/finance/InstrumentDetailMorp
 import { useInstrumentDetailTransition } from '@/components/finance/InstrumentDetailTransition'
 import { useInstrumentListNavigation } from '@/components/finance/useInstrumentListNavigation'
 import { cutoffForMonth, previousCutoffMonth } from '@/features/finance/billingCalendar'
+import { cardPaymentCycles, type MovementDraft } from '@/features/finance/cardActivityRegistration'
 import { type CardDesignId, cardDesigns, getCardDesign } from '@/features/finance/cardDesigns'
 import { addDaysKey, addMonthsKey, formatShortDateKey, isDateKey, localDateKey } from '@/features/finance/dates'
-import { allocateInstallments } from '@/features/finance/installments'
 import {
-  addCardActivity,
   activateAutomaticBilling,
-  type BillingCycle,
   type CardActivity,
   completedScheduledOccurrenceKeys,
   confirmCycleStatement,
@@ -45,7 +44,6 @@ import {
   type CardRemovalTarget,
   assertCreditCardCanBeDeleted,
   getLedger,
-  newCardActivityId,
   newCardId,
   newCycleId,
   projectedCardPayments,
@@ -82,15 +80,6 @@ function CardFormContainer({ standalone, visible, onClose, children }: {
   ) : <AppBottomSheet visible={visible} onClose={onClose}>{content}</AppBottomSheet>
 }
 type FormMode = 'card' | 'settings' | 'cycle' | 'purchase' | 'payment' | 'plan' | 'reassign' | 'remove-card' | null
-
-function comparePaymentCycles(left: BillingCycle, right: BillingCycle, todayKey: string): number {
-  const leftUpcoming = left.dueDate >= todayKey
-  const rightUpcoming = right.dueDate >= todayKey
-  if (leftUpcoming !== rightUpcoming) return leftUpcoming ? -1 : 1
-  return leftUpcoming
-    ? left.dueDate.localeCompare(right.dueDate)
-    : right.dueDate.localeCompare(left.dueDate)
-}
 
 function Label({ children }: { children: string }) {
   return (
@@ -201,10 +190,12 @@ export default function CardsScreen() {
   const [debt, setDebt] = useState('')
   const [billed, setBilled] = useState('')
   const [amount, setAmount] = useState('')
-  const [isInstallment, setIsInstallment] = useState(false)
   const [installmentMonths, setInstallmentMonths] = useState('3')
-  const [activityDate, setActivityDate] = useState(localDateKey(new Date()))
-  const [description, setDescription] = useState('')
+  const [activityDraft, setActivityDraft] = useState<MovementDraft>(() => ({
+    amount: '',
+    date: localDateKey(new Date()),
+    description: '',
+  }))
   const [sourceAccountId, setSourceAccountId] = useState(
     create === '1' ? (ledger.accounts[0]?.id ?? '') : '',
   )
@@ -228,16 +219,11 @@ export default function CardsScreen() {
   const cycles = ledger.cycles
     .filter((cycle) => cycle.cardId === selectedCardId)
     .sort((a, b) => b.cutoffDate.localeCompare(a.cutoffDate))
-  const purchaseDate = mode === 'reassign'
-    ? selectedActivity?.effectiveDate ?? todayKey
-    : activityDate
+  const purchaseDate = selectedActivity?.effectiveDate ?? todayKey
   const purchaseChoices = [
     ...cycles.filter((cycle) => cycle.cutoffDate >= purchaseDate).reverse(),
     ...cycles.filter((cycle) => cycle.cutoffDate < purchaseDate),
   ]
-  const paymentChoices = cycles
-    .filter((cycle) => statementAmountCents(ledger, cycle.id) > cycle.paidAmountCents)
-    .sort((a, b) => comparePaymentCycles(a, b, todayKey))
   const visibleCards = ledger.cards.filter((card) => card.id === focusedCardId)
 
   function closeDetail() {
@@ -276,10 +262,10 @@ export default function CardsScreen() {
     setDebt('')
     setBilled('')
     setAmount('')
-    setIsInstallment(Boolean(activity?.installments))
     setInstallmentMonths(activity?.installments ? String(activity.installments.length) : '3')
-    setActivityDate(todayKey)
-    setDescription('')
+    if (nextMode === 'purchase' || nextMode === 'payment') {
+      setActivityDraft({ amount: '', date: todayKey, description: '' })
+    }
     setScheduledDate(
       ledger.cycles.find((cycle) => cycle.id === cycleId)?.scheduledDate ??
         ledger.cycles.find((cycle) => cycle.id === cycleId)?.dueDate ??
@@ -422,42 +408,6 @@ export default function CardsScreen() {
             paidAmountCents: 0,
           }),
         )
-      } else if (mode === 'purchase' || mode === 'payment') {
-        const cents = parseAmount(amount)
-        if (
-          !selectedCard ||
-          !selectedCycle ||
-          cents === null ||
-          cents <= 0 ||
-          !isDateKey(activityDate) ||
-          activityDate > todayKey
-        )
-          throw new Error('Revisa ciclo, importe y fecha.')
-        setLedger(
-          addCardActivity(
-            {
-              id: newCardActivityId(),
-              type: mode,
-              cardId: selectedCard.id,
-              cycleId: selectedCycle.id,
-              sourceAccountId: mode === 'payment' ? sourceAccountId : undefined,
-              amountCents: cents,
-              effectiveDate: activityDate,
-              description: description.trim(),
-              installments:
-                mode === 'purchase' && isInstallment
-                  ? allocateInstallments(
-                      ledger.cycles,
-                      selectedCard.id,
-                      selectedCycle.id,
-                      Number(installmentMonths),
-                      cents,
-                    )
-                  : undefined,
-            },
-            todayKey,
-          ),
-        )
       } else if (mode === 'plan') {
         const cents = amount.trim() ? parseAmount(amount) : 0
         if (
@@ -585,6 +535,21 @@ export default function CardsScreen() {
     )
   }
 
+  const cardActivityForm = mode === 'purchase' || mode === 'payment' ? (
+    <View>
+      <Text style={{ fontFamily: semibold, fontSize: 21, color: INK }}>
+        {mode === 'purchase' ? 'Compra con tarjeta' : 'Pago de tarjeta'}
+      </Text>
+      <CardActivityForm key={`${mode}:${selectedCardId}`} ledger={ledger} todayKey={todayKey}
+        type={mode} cardId={selectedCardId} draft={activityDraft} onDraftChange={setActivityDraft}
+        onCancel={() => setMode(null)}
+        onSave={(next) => {
+          setLedger(next)
+          setMode(null)
+        }} />
+    </View>
+  ) : null
+
   return (
     <>
     <Stack.Screen options={{ animation: swipe === '1' || fromList === '1' || hasListOrigin
@@ -652,9 +617,7 @@ export default function CardsScreen() {
             .filter((cycle) => cycle.cardId === card.id)
             .sort((a, b) => b.cutoffDate.localeCompare(a.cutoffDate))
           const purchaseCycle = [...cardCycles].reverse().find((cycle) => cycle.cutoffDate >= todayKey)
-          const paymentCycle = cardCycles
-            .filter((cycle) => statementAmountCents(ledger, cycle.id) > cycle.paidAmountCents)
-            .sort((a, b) => comparePaymentCycles(a, b, todayKey))[0]
+          const paymentCycle = cardPaymentCycles(ledger, card.id, todayKey)[0]
           const nextPayment = projectedPayments
             .filter((payment) => payment.date >= todayKey &&
               cardCycles.some((cycle) => cycle.id === payment.cycleId))
@@ -809,6 +772,7 @@ export default function CardsScreen() {
         visible={mode !== null}
         onClose={() => setMode(null)}
       >
+        {cardActivityForm ?? (
         <View>
           <Text
             style={{
@@ -828,13 +792,9 @@ export default function CardsScreen() {
                   ? 'Reasignar registros'
                 : mode === 'cycle'
                   ? 'Nuevo ciclo'
-                  : mode === 'purchase'
-                    ? 'Compra con tarjeta'
-                    : mode === 'payment'
-                      ? 'Pago realizado'
-                      : mode === 'plan'
-                        ? 'Editar corte'
-                        : 'Cambiar ciclo'}
+                  : mode === 'plan'
+                    ? 'Editar corte'
+                    : 'Cambiar ciclo'}
           </Text>
           {mode === 'remove-card' && (
             <View>
@@ -1043,8 +1003,7 @@ export default function CardsScreen() {
             </>
           )}
           {((mode === 'card' && cardStep === 'details') ||
-            mode === 'settings' ||
-            mode === 'payment') && (
+            mode === 'settings') && (
             <>
               <Label>Cuenta para pagar</Label>
               <ScrollView
@@ -1079,7 +1038,7 @@ export default function CardsScreen() {
               </ScrollView>
             </>
           )}
-          {(mode === 'purchase' || mode === 'payment' || mode === 'reassign') && (
+          {mode === 'reassign' && (
             <>
               <Label>Ciclo de facturación</Label>
               <ScrollView
@@ -1089,7 +1048,7 @@ export default function CardsScreen() {
                   marginTop: 10,
                 }}
               >
-                {(mode === 'payment' ? paymentChoices : purchaseChoices).map((cycle) => (
+                {purchaseChoices.map((cycle) => (
                   <Pressable
                     key={cycle.id}
                     onPress={() => setSelectedCycleId(cycle.id)}
@@ -1114,73 +1073,7 @@ export default function CardsScreen() {
               </ScrollView>
             </>
           )}
-          {(mode === 'purchase' || mode === 'payment') && (
-            <>
-              <Label>Importe</Label>
-              <Field value={amount} onChangeText={setAmount} placeholder='0.00' decimal />
-              {mode === 'purchase' && (
-                <>
-                  <Label>Modalidad</Label>
-                  <View
-                    style={{
-                      flexDirection: 'row',
-                      gap: 8,
-                      marginTop: 10,
-                    }}
-                  >
-                    {(
-                      [
-                        [
-                          false,
-                          'Una exhibición',
-                        ],
-                        [
-                          true,
-                          'Meses sin intereses',
-                        ],
-                      ] as const
-                    ).map(([value, label]) => (
-                      <Pressable
-                        key={label}
-                        onPress={() => setIsInstallment(value)}
-                        style={{
-                          paddingVertical: 10,
-                          paddingHorizontal: 12,
-                          borderRadius: 9,
-                          backgroundColor: isInstallment === value ? INK : '#f3f3f3',
-                        }}
-                      >
-                        <Text
-                          style={{
-                            color: isInstallment === value ? '#fff' : INK,
-                            fontFamily: medium,
-                            fontSize: 12,
-                          }}
-                        >
-                          {label}
-                        </Text>
-                      </Pressable>
-                    ))}
-                  </View>
-                </>
-              )}
-              <DateField
-                label='Fecha realizada'
-                value={activityDate}
-                onChange={setActivityDate}
-                minimumDate={selectedCard?.createdDate}
-                maximumDate={todayKey}
-              />
-              <Label>Concepto (opcional)</Label>
-              <Field
-                value={description}
-                onChangeText={setDescription}
-                placeholder='¿De qué se trata?'
-              />
-            </>
-          )}
-          {((mode === 'purchase' && isInstallment) ||
-            (mode === 'reassign' && selectedActivity?.installments)) && (
+          {mode === 'reassign' && selectedActivity?.installments && (
             <>
               <Label>Número de mensualidades (2–36)</Label>
               <Field
@@ -1371,6 +1264,7 @@ export default function CardsScreen() {
             </Pressable>
           )}
         </View>
+        )}
       </CardFormContainer>
     </SafeAreaView>
     </>

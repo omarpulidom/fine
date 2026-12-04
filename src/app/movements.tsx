@@ -1,21 +1,18 @@
 import * as Icon from '@/components/ui/PhosphorIcons'
-import { BottomSheetTextInput as TextInput } from '@gorhom/bottom-sheet'
+import { useFocusEffect } from '@react-navigation/native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
-import { useState } from 'react'
+import { useCallback, useState } from 'react'
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { AppBottomSheet } from '@/components/ui/AppBottomSheet'
-import { DateField } from '@/components/ui/DateField'
 import { EmptyState } from '@/components/ui/EmptyState'
-import { formatShortDateKey, isDateKey, localDateKey } from '@/features/finance/dates'
+import { MovementRegistrationSheet } from '@/components/finance/MovementRegistrationSheet'
+import { formatShortDateKey, localDateKey } from '@/features/finance/dates'
 import {
   type CompletedMovement,
   deleteCompletedMovement,
   getLedger,
-  newMovementId,
-  upsertCompletedMovement,
 } from '@/features/finance/ledger'
-import { formatMoney, formatMoneyInput, parseAmount } from '@/features/finance/money'
+import { formatMoney } from '@/features/finance/money'
 
 const INK = '#101010'
 const MUTED = '#888'
@@ -30,86 +27,21 @@ export default function MovementsScreen() {
     create?: string
   }>()
   const [ledger, setLedger] = useState(getLedger)
+  useFocusEffect(useCallback(() => {
+    setLedger(getLedger())
+  }, []))
   const [editing, setEditing] = useState<CompletedMovement | null | undefined>(
     create === '1' ? null : undefined,
   )
-  const [type, setType] = useState<CompletedMovement['type']>('expense')
-  const [accountId, setAccountId] = useState(create === '1' ? (ledger.accounts[0]?.id ?? '') : '')
-  const [counterpartyAccountId, setCounterpartyAccountId] = useState('')
-  const [amount, setAmount] = useState('')
-  const [date, setDate] = useState(localDateKey(new Date()))
-  const [description, setDescription] = useState('')
-  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
   const todayKey = localDateKey(new Date())
-  const sorted = [
-    ...ledger.completedMovements,
-  ].sort((a, b) => b.effectiveDate.localeCompare(a.effectiveDate))
-  const movementTypes: CompletedMovement['type'][] =
-    editing?.type === 'transfer'
-      ? [
-          'expense',
-          'income',
-          'transfer',
-        ]
-      : [
-          'expense',
-          'income',
-        ]
+  const canRegister = ledger.accounts.length > 0 || ledger.cards.length > 0
+  const sorted = [...ledger.completedMovements]
+    .sort((left, right) => right.effectiveDate.localeCompare(left.effectiveDate))
 
   function open(movement: CompletedMovement | null) {
     setEditing(movement)
-    setType(movement?.type ?? 'expense')
-    setAccountId(movement?.accountId ?? ledger.accounts[0]?.id ?? '')
-    setCounterpartyAccountId(movement?.counterpartyAccountId ?? ledger.accounts[1]?.id ?? '')
-    setAmount(movement ? formatMoneyInput((movement.amountCents / 100).toFixed(2)) : '')
-    setDate(movement?.effectiveDate ?? todayKey)
-    setDescription(movement?.description ?? '')
-    setError('')
-  }
-
-  function save() {
-    const amountCents = parseAmount(amount)
-    if (
-      !accountId ||
-      (type === 'transfer' && (!counterpartyAccountId || counterpartyAccountId === accountId)) ||
-      amountCents === null ||
-      amountCents <= 0 ||
-      !isDateKey(date) ||
-      date > todayKey
-    ) {
-      setError('Selecciona cuenta, importe mayor que cero y fecha de hoy o anterior.')
-      return
-    }
-    if (
-      editing?.sourceScheduledId &&
-      (type !== editing.type || amountCents !== editing.amountCents)
-    ) {
-      setError(
-        'Para corregir el importe o tipo, elimina este registro y edita el movimiento programado.',
-      )
-      return
-    }
-    try {
-      setLedger(
-        upsertCompletedMovement(
-          {
-            id: editing?.id ?? newMovementId(),
-            type,
-            accountId,
-            counterpartyAccountId: type === 'transfer' ? counterpartyAccountId : undefined,
-            amountCents,
-            effectiveDate: date,
-            description: description.trim(),
-            sourceScheduledId: editing?.sourceScheduledId,
-            sourceOccurrenceDate: editing?.sourceOccurrenceDate,
-          },
-          todayKey,
-        ),
-      )
-      setEditing(undefined)
-    } catch (caught) {
-      setError(caught instanceof Error ? caught.message : 'No se pudo guardar.')
-    }
+    setNotice('')
   }
 
   function remove(movement: CompletedMovement) {
@@ -187,10 +119,10 @@ export default function MovementsScreen() {
             color: MUTED,
           }}
         >
-          Los movimientos realizados cambian el saldo actual de su cuenta una sola vez.
+          Los gastos e ingresos de tus cuentas aparecen aquí. Las compras y pagos se registran en el historial de su tarjeta.
         </Text>
         <Pressable
-          onPress={() => (ledger.accounts.length ? open(null) : router.push({ pathname: '/accounts', params: { create: '1', returnTo: 'movements' } }))}
+          onPress={() => (canRegister ? open(null) : router.push({ pathname: '/accounts', params: { create: '1', returnTo: 'movements' } }))}
           style={{
             marginTop: 26,
             height: 52,
@@ -209,9 +141,14 @@ export default function MovementsScreen() {
               color: '#fff',
             }}
           >
-            {ledger.accounts.length ? 'Registrar movimiento' : 'Crear cuenta primero'}
+            {canRegister ? 'Registrar movimiento' : 'Crear cuenta primero'}
           </Text>
         </Pressable>
+        {!!notice && (
+          <Text accessibilityLiveRegion='polite' style={{ marginTop: 14, fontFamily: regular, color: INK }}>
+            {notice}
+          </Text>
+        )}
         {sorted.length === 0 && (
           <View style={{ marginTop: 18 }}>
             <EmptyState message='Los movimientos que registres aparecerán aquí.' />
@@ -290,251 +227,24 @@ export default function MovementsScreen() {
         })}
       </ScrollView>
 
-      <AppBottomSheet
-        visible={editing !== undefined}
+      <MovementRegistrationSheet
+        ledger={ledger}
+        todayKey={todayKey}
+        movement={editing}
         onClose={() => setEditing(undefined)}
-      >
-        <View>
-          <Text
-            style={{
-              fontFamily: semibold,
-              fontSize: 21,
-              color: INK,
-            }}
-          >
-            {editing ? 'Editar movimiento' : 'Movimiento realizado'}
-          </Text>
-          <View
-            style={{
-              flexDirection: 'row',
-              gap: 10,
-              marginTop: 24,
-            }}
-          >
-            {movementTypes.map((value) => (
-              <Pressable
-                key={value}
-                onPress={() => setType(value)}
-                style={{
-                  flex: 1,
-                  paddingVertical: 12,
-                  borderRadius: 10,
-                  backgroundColor: type === value ? INK : '#f3f3f3',
-                  alignItems: 'center',
-                }}
-              >
-                <Text
-                  style={{
-                    fontFamily: medium,
-                    color: type === value ? '#fff' : INK,
-                  }}
-                >
-                  {value === 'expense' ? 'Gasto' : value === 'income' ? 'Ingreso' : 'Transferir'}
-                </Text>
-              </Pressable>
-            ))}
-          </View>
-          <Text
-            style={{
-              marginTop: 22,
-              fontFamily: medium,
-              fontSize: 13,
-              color: MUTED,
-            }}
-          >
-            Importe
-          </Text>
-          <TextInput
-            value={amount}
-            onChangeText={(value) => setAmount(formatMoneyInput(value))}
-            keyboardType='decimal-pad'
-            placeholder='0.00'
-            placeholderTextColor='#bbb'
-            style={{
-              borderBottomWidth: 1,
-              borderBottomColor: '#ddd',
-              fontFamily: medium,
-              fontSize: 30,
-              paddingVertical: 10,
-              color: INK,
-            }}
-          />
-          <Text
-            style={{
-              marginTop: 22,
-              fontFamily: medium,
-              fontSize: 13,
-              color: MUTED,
-            }}
-          >
-            Cuenta
-          </Text>
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            style={{
-              marginTop: 10,
-            }}
-          >
-            {ledger.accounts.map((account) => (
-              <Pressable
-                key={account.id}
-                onPress={() => setAccountId(account.id)}
-                style={{
-                  marginRight: 8,
-                  paddingHorizontal: 14,
-                  paddingVertical: 10,
-                  borderRadius: 9,
-                  backgroundColor: accountId === account.id ? INK : '#f3f3f3',
-                }}
-              >
-                <Text
-                  style={{
-                    fontFamily: medium,
-                    color: accountId === account.id ? '#fff' : INK,
-                  }}
-                >
-                  {account.name}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-          {type === 'transfer' && (
-            <>
-              <Text
-                style={{
-                  marginTop: 22,
-                  fontFamily: medium,
-                  fontSize: 13,
-                  color: MUTED,
-                }}
-              >
-                Cuenta de destino
-              </Text>
-              <ScrollView
-                horizontal
-                showsHorizontalScrollIndicator={false}
-                style={{
-                  marginTop: 10,
-                }}
-              >
-                {ledger.accounts
-                  .filter((account) => account.id !== accountId)
-                  .map((account) => (
-                    <Pressable
-                      key={account.id}
-                      onPress={() => setCounterpartyAccountId(account.id)}
-                      style={{
-                        marginRight: 8,
-                        paddingHorizontal: 14,
-                        paddingVertical: 10,
-                        borderRadius: 9,
-                        backgroundColor: counterpartyAccountId === account.id ? INK : '#f3f3f3',
-                      }}
-                    >
-                      <Text
-                        style={{
-                          fontFamily: medium,
-                          color: counterpartyAccountId === account.id ? '#fff' : INK,
-                        }}
-                      >
-                        {account.name}
-                      </Text>
-                    </Pressable>
-                  ))}
-              </ScrollView>
-            </>
-          )}
-          <DateField
-            label='Fecha del movimiento'
-            value={date}
-            onChange={setDate}
-            maximumDate={todayKey}
-          />
-          <Text
-            style={{
-              marginTop: 22,
-              fontFamily: medium,
-              fontSize: 13,
-              color: MUTED,
-            }}
-          >
-            Concepto (opcional)
-          </Text>
-          <TextInput
-            value={description}
-            onChangeText={setDescription}
-            placeholder='¿De qué se trata?'
-            placeholderTextColor='#bbb'
-            maxLength={80}
-            style={{
-              borderBottomWidth: 1,
-              borderBottomColor: '#ddd',
-              fontFamily: regular,
-              fontSize: 16,
-              paddingVertical: 10,
-              color: INK,
-            }}
-          />
-          {!!error && (
-            <Text
-              style={{
-                marginTop: 12,
-                fontFamily: regular,
-                color: '#c84242',
-              }}
-            >
-              {error}
-            </Text>
-          )}
-          <View
-            style={{
-              flexDirection: 'row',
-              gap: 10,
-              marginTop: 28,
-            }}
-          >
-            <Pressable
-              onPress={() => setEditing(undefined)}
-              style={{
-                flex: 1,
-                height: 50,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Text
-                style={{
-                  fontFamily: medium,
-                  color: MUTED,
-                }}
-              >
-                Cancelar
-              </Text>
-            </Pressable>
-            <Pressable
-              onPress={save}
-              style={{
-                flex: 1,
-                height: 50,
-                backgroundColor: INK,
-                borderRadius: 12,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Text
-                style={{
-                  fontFamily: medium,
-                  color: '#fff',
-                }}
-              >
-                Guardar
-              </Text>
-            </Pressable>
-          </View>
-        </View>
-      </AppBottomSheet>
+        onSave={(next, cardActivityType) => {
+          setLedger(next)
+          if (cardActivityType) {
+            setNotice(cardActivityType === 'purchase'
+              ? 'Compra guardada en el historial de la tarjeta.'
+              : 'Pago guardado en el historial de la tarjeta.')
+          }
+        }}
+        onAddInstrument={() => {
+          setEditing(undefined)
+          router.push('/add-instrument')
+        }}
+      />
     </SafeAreaView>
   )
 }
