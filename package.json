@@ -17,6 +17,8 @@
     "ota:production": "eas update --channel production --environment production",
     "prebuild": "expo prebuild",
     "bump": "bun scripts/bump_version.ts",
+    "format": "biome format --write",
+    "format:check": "biome format",
     "ts": "tsc --noEmit"
   },
   "dependencies": {
