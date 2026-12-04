@@ -1,4 +1,4 @@
-import * as Icon from '@/components/ui/PhosphorIcons'
+import { ArrowRightIcon } from 'phosphor-react-native'
 import { FinanceIcon } from '@/components/ui/FinanceIcon'
 import { Pressable, Text, View } from 'react-native'
 
@@ -68,7 +68,7 @@ export function InstrumentRow({ label, detail, icon, onPress, disabled = false }
           {detail}
         </Text>
       </View>
-      <Icon.ArrowRightIcon size={17} color={muted} />
+      <ArrowRightIcon size={17} color={muted} />
     </Pressable>
   )
 }

@@ -1,4 +1,4 @@
-import * as Icon from '@/components/ui/PhosphorIcons'
+import { ArrowLeftIcon, PlusIcon, TrashIcon } from 'phosphor-react-native'
 import { useFocusEffect } from '@react-navigation/native'
 import { useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
@@ -84,7 +84,7 @@ export default function MovementsScreen() {
             accessibilityRole='button'
             accessibilityLabel='Volver'
           >
-            <Icon.ArrowLeftIcon size={23} color={INK} />
+            <ArrowLeftIcon size={23} color={INK} />
           </Pressable>
           <Text
             style={{
@@ -134,7 +134,7 @@ export default function MovementsScreen() {
             gap: 8,
           }}
         >
-          <Icon.PlusIcon size={18} color='#fff' />
+          <PlusIcon size={18} color='#fff' />
           <Text
             style={{
               fontFamily: medium,
@@ -220,7 +220,7 @@ export default function MovementsScreen() {
                 accessibilityRole='button'
                 accessibilityLabel='Eliminar movimiento'
               >
-                <Icon.TrashIcon size={17} color={MUTED} />
+                <TrashIcon size={17} color={MUTED} />
               </Pressable>
             </View>
           )

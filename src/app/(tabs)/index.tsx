@@ -1,4 +1,4 @@
-import * as Icon from "@/components/ui/PhosphorIcons";
+import { CaretDownIcon, GearIcon, PlusIcon } from "phosphor-react-native";
 import { useFocusEffect } from "@react-navigation/native";
 import { useRouter } from "expo-router";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -353,7 +353,7 @@ export default function HomeTab() {
           onPress={() => router.push('/settings' as never)}
           style={{ position: 'absolute', right: 24, top: 10, zIndex: 2, padding: 10 }}
         >
-          <Icon.GearIcon size={21} color={MUTED} />
+          <GearIcon size={21} color={MUTED} />
         </Pressable>
         <View
           style={{
@@ -585,7 +585,7 @@ export default function HomeTab() {
                           </Text>
                         ) : null}
                       </View>
-                      <Icon.CaretDownIcon size={13} color="#ddd" />
+                      <CaretDownIcon size={13} color="#ddd" />
                     </Pressable>
                   ) : null}
                 </View>
@@ -762,7 +762,7 @@ export default function HomeTab() {
               gap: 8,
             }}
           >
-            <Icon.PlusIcon size={18} color="#fff" />
+            <PlusIcon size={18} color="#fff" />
             <Text
               style={{
                 color: "#fff",

@@ -1,4 +1,4 @@
-import * as Icon from '@/components/ui/PhosphorIcons'
+import { ArrowRightIcon, XIcon } from 'phosphor-react-native'
 import { FinanceIcon } from '@/components/ui/FinanceIcon'
 import { useMemo, useState } from 'react'
 import { Pressable, ScrollView, Text, View } from 'react-native'
@@ -265,7 +265,7 @@ export function ScheduledMovementsList({
                       hitSlop={8}
                       style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}
                     >
-                      <Icon.XIcon size={16} color={muted} />
+                      <XIcon size={16} color={muted} />
                     </Pressable>
                   )}
                 </View>
@@ -309,7 +309,7 @@ export function ScheduledMovementsList({
           >
             <View style={{ width: 30, height: 30, borderRadius: 15,
               backgroundColor: '#f1f1f1', alignItems: 'center', justifyContent: 'center' }}>
-              <Icon.ArrowRightIcon size={16} color={ink} />
+              <ArrowRightIcon size={16} color={ink} />
             </View>
             <View>
               <Text style={{ color: ink, fontFamily: medium, fontSize: 15 }}>Ver todos</Text>

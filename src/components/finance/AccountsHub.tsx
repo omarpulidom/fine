@@ -1,4 +1,4 @@
-import * as Icon from '@/components/ui/PhosphorIcons'
+import { PlusIcon } from 'phosphor-react-native'
 import { FinanceIcon } from '@/components/ui/FinanceIcon'
 import { useState } from 'react'
 import { Image, Pressable, Text, useWindowDimensions, View } from 'react-native'
@@ -462,7 +462,7 @@ export function AccountsHub({
                 justifyContent: 'center',
               }}
             >
-              <Icon.PlusIcon size={20} color={ink} />
+              <PlusIcon size={20} color={ink} />
             </Pressable>
           </Animated.View>
         )}

@@ -1,4 +1,4 @@
-import * as Icon from '@/components/ui/PhosphorIcons'
+import { ArrowLeftIcon } from 'phosphor-react-native'
 import { useFocusEffect, useRouter } from 'expo-router'
 import { useCallback, useMemo, useState } from 'react'
 import { Alert, Pressable, ScrollView, Text, View } from 'react-native'
@@ -162,7 +162,7 @@ export default function ScheduledMovementsScreen() {
             padding: 3,
           }}
         >
-          <Icon.ArrowLeftIcon size={23} color='#101010' />
+          <ArrowLeftIcon size={23} color='#101010' />
         </Pressable>
         <Text
           style={{

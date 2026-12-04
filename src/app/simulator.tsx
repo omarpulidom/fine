@@ -1,4 +1,4 @@
-import * as Icon from '@/components/ui/PhosphorIcons'
+import { ArrowLeftIcon, XIcon } from 'phosphor-react-native'
 import { useFocusEffect } from '@react-navigation/native'
 import { useRouter } from 'expo-router'
 import { useCallback, useEffect, useMemo, useState } from 'react'
@@ -312,7 +312,7 @@ export default function SimulatorScreen() {
       <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps='handled'
         contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 60 }}>
         <Pressable onPress={() => setFormOpen(false)} style={{ marginTop: 16, marginBottom: 30 }} accessibilityRole='button' accessibilityLabel='Volver al simulador'>
-          <Icon.ArrowLeftIcon size={22} color={ink} />
+          <ArrowLeftIcon size={22} color={ink} />
         </Pressable>
 
         <Text
@@ -523,7 +523,7 @@ export default function SimulatorScreen() {
             marginBottom: 38,
           }}
         >
-          <Icon.ArrowLeftIcon size={22} color={ink} />
+          <ArrowLeftIcon size={22} color={ink} />
         </Pressable>
         <Text
           style={{
@@ -581,7 +581,7 @@ export default function SimulatorScreen() {
               accessibilityLabel={`Eliminar compra ${index + 1}`}
               style={{ padding: 10 }}
             >
-              <Icon.XIcon size={18} color={muted} />
+              <XIcon size={18} color={muted} />
             </Pressable>
           </View>
         ))}

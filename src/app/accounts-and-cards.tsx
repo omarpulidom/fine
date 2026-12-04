@@ -1,4 +1,4 @@
-import * as Icon from '@/components/ui/PhosphorIcons'
+import { ArrowLeftIcon, PlusIcon } from 'phosphor-react-native'
 import { FinanceIcon } from '@/components/ui/FinanceIcon'
 import { useFocusEffect } from '@react-navigation/native'
 import { useRouter } from 'expo-router'
@@ -147,7 +147,7 @@ export default function AccountsAndCardsScreen() {
             marginBottom: 32,
           }}
         >
-          <Icon.ArrowLeftIcon size={23} color={ink} />
+          <ArrowLeftIcon size={23} color={ink} />
         </Pressable>
         <Text
           style={{
@@ -237,7 +237,7 @@ export default function AccountsAndCardsScreen() {
             backgroundColor: ink, flexDirection: 'row', alignItems: 'center',
             justifyContent: 'center', gap: 9, paddingHorizontal: 22 }}
         >
-          <Icon.PlusIcon size={19} color='#fff' />
+          <PlusIcon size={19} color='#fff' />
           <Text style={{ fontFamily: medium, fontSize: 15, color: '#fff' }}>Agregar</Text>
         </Pressable>
       </View>

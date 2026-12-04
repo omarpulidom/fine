@@ -1,6 +1,6 @@
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet'
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { CaretDownIcon } from '@/components/ui/PhosphorIcons'
+import { CaretDownIcon } from 'phosphor-react-native'
 import { formatMoney, formatMoneyInput } from '@/features/finance/money'
 
 type AccountTag = 'TDC' | 'Pago'

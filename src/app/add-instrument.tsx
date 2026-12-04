@@ -1,4 +1,4 @@
-import * as Icon from '@/components/ui/PhosphorIcons'
+import { ArrowLeftIcon } from 'phosphor-react-native'
 import { useFocusEffect } from '@react-navigation/native'
 import { useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
@@ -39,7 +39,7 @@ export default function AddInstrumentScreen() {
             marginBottom: 42,
           }}
         >
-          <Icon.ArrowLeftIcon size={23} color={ink} />
+          <ArrowLeftIcon size={23} color={ink} />
         </Pressable>
         <Text
           style={{

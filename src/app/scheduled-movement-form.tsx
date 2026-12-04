@@ -1,4 +1,4 @@
-import * as Icon from '@/components/ui/PhosphorIcons'
+import { XIcon } from 'phosphor-react-native'
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
 import { Pressable, ScrollView, View } from 'react-native'
@@ -40,7 +40,7 @@ export default function ScheduledMovementFormScreen() {
       <View style={{ height: 70, paddingHorizontal: 24, justifyContent: 'center' }}>
         <Pressable onPress={() => router.back()} accessibilityRole='button'
           accessibilityLabel='Cerrar formulario' style={{ alignSelf: 'flex-start', padding: 3 }}>
-          <Icon.XIcon size={23} color='#101010' />
+          <XIcon size={23} color='#101010' />
         </Pressable>
       </View>
       <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps='handled' showsVerticalScrollIndicator={false}

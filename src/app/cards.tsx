@@ -1,4 +1,10 @@
-import * as Icon from '@/components/ui/PhosphorIcons'
+import {
+  ArrowLeftIcon,
+  CreditCardIcon,
+  PencilSimpleIcon,
+  TrashIcon,
+  XIcon,
+} from 'phosphor-react-native'
 import { FinanceIcon } from '@/components/ui/FinanceIcon'
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet'
 import { useFocusEffect } from '@react-navigation/native'
@@ -567,8 +573,8 @@ export default function CardsScreen() {
           accessibilityLabel={create === '1' ? 'Volver' : 'Cerrar detalle'}
           style={{ alignSelf: 'flex-start', padding: 3 }}
         >
-          {create === '1' ? <Icon.ArrowLeftIcon size={23} color={INK} /> :
-            <Icon.XIcon size={23} color={INK} />}
+          {create === '1' ? <ArrowLeftIcon size={23} color={INK} /> :
+            <XIcon size={23} color={INK} />}
         </Pressable>
       </View>
       {create !== '1' && <ScrollView
@@ -721,7 +727,7 @@ export default function CardsScreen() {
                     hitSlop={10}
                     accessibilityLabel='Eliminar registro'
                   >
-                    <Icon.TrashIcon size={16} color={MUTED} />
+                    <TrashIcon size={16} color={MUTED} />
                   </Pressable>
                 </View>
               ))}
@@ -758,7 +764,7 @@ export default function CardsScreen() {
                       {nextCycle.automatic && !nextCycle.dueDateConfirmed ? ' estimado' : ''}
                     </Text>
                   </View>
-                  <Icon.PencilSimpleIcon size={17} color={MUTED} />
+                  <PencilSimpleIcon size={17} color={MUTED} />
                 </Pressable>
               )}
             </View>
@@ -943,7 +949,7 @@ export default function CardsScreen() {
                                 padding: 22,
                               }}
                             >
-                              <Icon.CreditCardIcon size={30} color={INK} />
+                              <CreditCardIcon size={30} color={INK} />
                               <Text
                                 style={{
                                   fontFamily: medium,

@@ -1,4 +1,4 @@
-import * as Icon from '@/components/ui/PhosphorIcons'
+import { ArrowLeftIcon, XIcon } from 'phosphor-react-native'
 import { FinanceIcon } from '@/components/ui/FinanceIcon'
 import { BottomSheetTextInput } from '@gorhom/bottom-sheet'
 import { useFocusEffect } from '@react-navigation/native'
@@ -488,8 +488,8 @@ export default function AccountsScreen() {
           accessibilityLabel={create === '1' ? 'Volver' : 'Cerrar detalle'}
           style={{ alignSelf: 'flex-start', padding: 3 }}
         >
-          {create === '1' ? <Icon.ArrowLeftIcon size={23} color={INK} /> :
-            <Icon.XIcon size={23} color={INK} />}
+          {create === '1' ? <ArrowLeftIcon size={23} color={INK} /> :
+            <XIcon size={23} color={INK} />}
         </Pressable>
       </View>
       <ScrollView

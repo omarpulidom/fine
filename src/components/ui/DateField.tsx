@@ -2,7 +2,7 @@ import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/d
 import { useEffect, useRef, useState } from 'react'
 import { Keyboard, Platform, Pressable, type StyleProp, Text, View, type ViewStyle } from 'react-native'
 import { AppBottomSheet } from '@/components/ui/AppBottomSheet'
-import { CaretRightIcon } from '@/components/ui/PhosphorIcons'
+import { CaretRightIcon } from 'phosphor-react-native'
 import { formatDateDisplay, formatShortDateKey, isDateKey, localDateKey } from '@/features/finance/dates'
 
 type Props = {

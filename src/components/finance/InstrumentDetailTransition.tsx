@@ -1,4 +1,4 @@
-import * as Icon from '@/components/ui/PhosphorIcons'
+import { XIcon } from 'phosphor-react-native'
 import { FinanceIcon } from '@/components/ui/FinanceIcon'
 import {
   createContext,
@@ -188,7 +188,7 @@ function TransitionOverlay({
             top: insets.top + 22,
           }}
         >
-          <Icon.XIcon size={23} color='#101010' />
+          <XIcon size={23} color='#101010' />
         </View>
         <View
           style={{

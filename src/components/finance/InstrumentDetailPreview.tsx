@@ -1,4 +1,4 @@
-import * as Icon from '@/components/ui/PhosphorIcons'
+import { PencilSimpleIcon, TrashIcon } from 'phosphor-react-native'
 import { FinanceIcon } from '@/components/ui/FinanceIcon'
 import { Text, View } from 'react-native'
 import { EmptyState } from '@/components/ui/EmptyState'
@@ -261,7 +261,7 @@ export function InstrumentDetailPreview({
                 {item.sign}
                 {formatMoney(item.amountCents)}
               </Text>
-              {card && <Icon.TrashIcon size={16} color='#888' />}
+              {card && <TrashIcon size={16} color='#888' />}
             </View>
           ))
         ) : (
@@ -334,7 +334,7 @@ export function InstrumentDetailPreview({
               {nextCycle.automatic && !nextCycle.dueDateConfirmed ? ' estimado' : ''}
             </Text>
           </View>
-          <Icon.PencilSimpleIcon size={17} color='#888' />
+          <PencilSimpleIcon size={17} color='#888' />
         </View>
       )}
     </View>

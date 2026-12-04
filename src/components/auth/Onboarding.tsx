@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Animated, Pressable, Text, useWindowDimensions, View } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import Svg, { Path } from 'react-native-svg'
-import { GoogleLogoIcon } from '@/components/ui/PhosphorIcons'
+import { GoogleLogoIcon } from 'phosphor-react-native'
 
 type Props = {
   mode: 'ready' | 'loading' | 'unavailable' | 'mismatch'

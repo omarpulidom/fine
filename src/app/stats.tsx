@@ -1,4 +1,4 @@
-import * as Icon from '@/components/ui/PhosphorIcons'
+import { ArrowLeftIcon, CaretLeftIcon, CaretRightIcon } from 'phosphor-react-native'
 import { useFocusEffect } from '@react-navigation/native'
 import { useRouter } from 'expo-router'
 import { useCallback, useState } from 'react'
@@ -101,7 +101,7 @@ export default function StatsScreen() {
             marginBottom: 38,
           }}
         >
-          <Icon.ArrowLeftIcon size={22} color={ink} />
+          <ArrowLeftIcon size={22} color={ink} />
         </Pressable>
         <Text
           style={{
@@ -134,7 +134,7 @@ export default function StatsScreen() {
           }}
         >
           <Pressable onPress={() => shiftMonth(-1)} accessibilityLabel='Mes anterior' hitSlop={10}>
-            <Icon.CaretLeftIcon size={22} color={ink} />
+            <CaretLeftIcon size={22} color={ink} />
           </Pressable>
           <Text
             style={{
@@ -147,7 +147,7 @@ export default function StatsScreen() {
             {monthLabel}
           </Text>
           <Pressable onPress={() => shiftMonth(1)} accessibilityLabel='Mes siguiente' hitSlop={10}>
-            <Icon.CaretRightIcon size={22} color={ink} />
+            <CaretRightIcon size={22} color={ink} />
           </Pressable>
         </View>
         <View
