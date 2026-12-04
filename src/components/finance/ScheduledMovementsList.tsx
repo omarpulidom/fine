@@ -156,6 +156,7 @@ export function ScheduledMovementsList({
         (type === 'income' ? 'Ingreso' : type === 'expense' ? 'Gasto' : 'Transferencia')
       : `Pago de ${ledger.cards.find((card) => card.id === cycle?.cardId)?.name ?? 'tarjeta'}`
     const amount = movement ? movement.amountCents : item.kind === 'card' ? item.amountCents : 0
+    const amountSign = type === 'income' ? '+' : type === 'transfer' ? '↔' : '−'
     const accountId = movement?.accountId ??
       ledger.cards.find((card) => card.id === cycle?.cardId)?.paymentSourceAccountId
     const accountName = movement?.cardId
@@ -164,7 +165,7 @@ export function ScheduledMovementsList({
     const purchaseCycle = movement?.cardId
       ? cycleForCardPurchase(ledger, movement.cardId, item.date)
       : undefined
-    return { movement, cycle, type, title, amount, accountName, purchaseCycle }
+    return { movement, cycle, type, title, amount, amountSign, accountName, purchaseCycle }
   }
 
   return (
@@ -221,7 +222,7 @@ export function ScheduledMovementsList({
           contentContainerStyle={{ gap: 10, paddingTop: 9, paddingBottom: 4 }}
         >
           {visibleItems.slice(0, 4).map((item) => {
-            const { movement, cycle, type, title, amount } = details(item)
+            const { movement, cycle, type, title, amount, amountSign } = details(item)
             return (
               <Pressable
                 key={movement ? `movement-${movement.id}` : `card-${cycle?.id}-${item.date}`}
@@ -230,7 +231,7 @@ export function ScheduledMovementsList({
                   else if (cycle) onOpenCard(cycle.cardId)
                 }}
                 accessibilityRole='button'
-                accessibilityLabel={`${title}, ${formatShortDateKey(item.date)}, ${formatMoney(amount)}`}
+                accessibilityLabel={`${title}, ${formatShortDateKey(item.date)}, ${amountSign}${formatMoney(amount)}`}
                 style={{
                   width: 188,
                   height: 150,
@@ -279,7 +280,7 @@ export function ScheduledMovementsList({
                   </Text>
                   <View style={{ flexDirection: 'row', alignItems: 'baseline' }}>
                     <Text style={{ color: muted, fontFamily: regular, fontSize: 21 }}>
-                      {movement?.cardId ? '' : type === 'income' ? '+' : type === 'transfer' ? '↔' : '−'}
+                      {amountSign}
                     </Text>
                     <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75}
                       style={{ flex: 1, color: ink, fontFamily: medium, fontSize: 21 }}>
@@ -322,7 +323,7 @@ export function ScheduledMovementsList({
         </ScrollView>
       ) : (
         visibleItems.map((item, index) => {
-          const { movement, cycle, type, title, amount, accountName, purchaseCycle } = details(item)
+          const { movement, cycle, type, title, amount, amountSign, accountName, purchaseCycle } = details(item)
           const startsDateGroup = index === 0 || visibleItems[index - 1].date !== item.date
           return (
             <View
@@ -376,7 +377,7 @@ export function ScheduledMovementsList({
                   }}
                 >
                   <Text style={{ fontFamily: regular, color: muted }}>
-                    {movement?.cardId ? '' : type === 'income' ? '+' : type === 'transfer' ? '↔' : '−'}
+                    {amountSign}
                   </Text>
                   {formatMoney(amount)}
                 </Text>
