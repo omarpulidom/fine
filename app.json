@@ -2,7 +2,7 @@
   "expo": {
     "name": "fine",
     "slug": "fine",
-    "version": "2.0.0",
+    "version": "2.1.0",
     "runtimeVersion": {
       "policy": "fingerprint"
     },
@@ -48,7 +48,7 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false
       },
-      "buildNumber": "5",
+      "buildNumber": "6",
       "appleTeamId": "C5TXZNQR66"
     },
     "android": {
@@ -57,7 +57,7 @@
         "backgroundColor": "#ffffff"
       },
       "package": "com.pm.fine",
-      "versionCode": 5
+      "versionCode": 6
     },
     "extra": {
       "router": {

@@ -1,6 +1,6 @@
 {
   "name": "fine",
-  "version": "1.2.0",
+  "version": "2.1.0",
   "main": "expo-router/entry",
   "scripts": {
     "start": "expo start --dev-client",
