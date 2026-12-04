@@ -31,7 +31,8 @@ function isScheduledMovement(value: unknown): value is ScheduledMovement {
     (item.accountId === undefined || typeof item.accountId === 'string') &&
     (item.cardId === undefined || typeof item.cardId === 'string') &&
     (item.cardId === undefined ||
-      (item.type === 'expense' && item.accountId === undefined &&
+      (item.type === 'expense' &&
+        item.accountId === undefined &&
         item.counterpartyAccountId === undefined)) &&
     (item.counterpartyAccountId === undefined || typeof item.counterpartyAccountId === 'string') &&
     (item.recurrence === undefined ||
@@ -42,9 +43,12 @@ function isScheduledMovement(value: unknown): value is ScheduledMovement {
     (item.recurrence !== 'custom' ||
       (typeof item.recurrenceInterval === 'number' &&
         Number.isSafeInteger(item.recurrenceInterval) &&
-        item.recurrenceInterval >= 1 && item.recurrenceInterval <= 999 &&
-        (item.recurrenceUnit === 'days' || item.recurrenceUnit === 'weeks' ||
-          item.recurrenceUnit === 'months' || item.recurrenceUnit === 'years'))) &&
+        item.recurrenceInterval >= 1 &&
+        item.recurrenceInterval <= 999 &&
+        (item.recurrenceUnit === 'days' ||
+          item.recurrenceUnit === 'weeks' ||
+          item.recurrenceUnit === 'months' ||
+          item.recurrenceUnit === 'years'))) &&
     (item.endDate === undefined || (typeof item.endDate === 'string' && isDateKey(item.endDate))) &&
     typeof item.effectiveDate === 'string' &&
     isDateKey(item.effectiveDate) &&
@@ -88,20 +92,41 @@ export function deleteScheduledMovement(id: string): ScheduledMovement[] {
 
 export function moveCardScheduledMovements(
   cardId: string,
-  target: { cardId: string } | { accountId: string } | null,
+  target:
+    | {
+        cardId: string
+      }
+    | {
+        accountId: string
+      }
+    | null,
 ): ScheduledMovement[] {
   const previous = getScheduledMovements()
-  const removedIds = previous.filter((movement) => movement.cardId === cardId).map((movement) => movement.id)
+  const removedIds = previous
+    .filter((movement) => movement.cardId === cardId)
+    .map((movement) => movement.id)
   const next = previous.flatMap((movement) => {
-    if (movement.cardId !== cardId) return [movement]
+    if (movement.cardId !== cardId)
+      return [
+        movement,
+      ]
     if (!target) return []
-    return [{ ...movement, cardId: 'cardId' in target ? target.cardId : undefined,
-      accountId: 'accountId' in target ? target.accountId : undefined }]
+    return [
+      {
+        ...movement,
+        cardId: 'cardId' in target ? target.cardId : undefined,
+        accountId: 'accountId' in target ? target.accountId : undefined,
+      },
+    ]
   })
   storageMMKV.set(STORAGE_KEY, JSON.stringify(next))
-  if (!target) storageMMKV.set(SKIPPED_OCCURRENCES_KEY, JSON.stringify(
-    getSkippedOccurrences().filter((key) => !removedIds.some((id) => key.startsWith(`${id}:`))),
-  ))
+  if (!target)
+    storageMMKV.set(
+      SKIPPED_OCCURRENCES_KEY,
+      JSON.stringify(
+        getSkippedOccurrences().filter((key) => !removedIds.some((id) => key.startsWith(`${id}:`))),
+      ),
+    )
   return next
 }
 
@@ -127,7 +152,12 @@ export function skipScheduledOccurrence(movementId: string, date: string): strin
   if (!movement?.recurrence || !isDateKey(date)) {
     throw new Error('No se puede omitir este periodo.')
   }
-  const next = [...new Set([...getSkippedOccurrences(), `${movementId}:${date}`])]
+  const next = [
+    ...new Set([
+      ...getSkippedOccurrences(),
+      `${movementId}:${date}`,
+    ]),
+  ]
   storageMMKV.set(SKIPPED_OCCURRENCES_KEY, JSON.stringify(next))
   return next
 }
@@ -135,10 +165,14 @@ export function skipScheduledOccurrence(movementId: string, date: string): strin
 export function occurrenceDateAt(movement: ScheduledMovement, index: number): string {
   if (movement.recurrence === 'custom') {
     const interval = movement.recurrenceInterval ?? 1
-    if (movement.recurrenceUnit === 'months') return addMonthsKey(movement.effectiveDate, index * interval)
-    if (movement.recurrenceUnit === 'years') return addMonthsKey(movement.effectiveDate, index * interval * 12)
-    return addDaysKey(movement.effectiveDate,
-      index * interval * (movement.recurrenceUnit === 'weeks' ? 7 : 1))
+    if (movement.recurrenceUnit === 'months')
+      return addMonthsKey(movement.effectiveDate, index * interval)
+    if (movement.recurrenceUnit === 'years')
+      return addMonthsKey(movement.effectiveDate, index * interval * 12)
+    return addDaysKey(
+      movement.effectiveDate,
+      index * interval * (movement.recurrenceUnit === 'weeks' ? 7 : 1),
+    )
   }
   if (movement.recurrence === 'monthly') return addMonthsKey(movement.effectiveDate, index)
   if (movement.recurrence === 'biweekly') {

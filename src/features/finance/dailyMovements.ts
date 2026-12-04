@@ -26,20 +26,31 @@ export function dailyMovements({
 }): DailyMovement[] {
   const projected = date > today
   const directMovements = projected
-    ? movements.filter((movement) =>
-        (movement.type === 'income' || (movement.type === 'expense' && !movement.cardId)) &&
-        !completedOccurrences.has(`${movement.id}:${date}`) &&
-        occurrenceDatesThrough(movement, date).includes(date))
-    : ledger.completedMovements.filter((movement) =>
-        movement.effectiveDate === date && movement.type !== 'transfer')
+    ? movements.filter(
+        (movement) =>
+          (movement.type === 'income' || (movement.type === 'expense' && !movement.cardId)) &&
+          !completedOccurrences.has(`${movement.id}:${date}`) &&
+          occurrenceDatesThrough(movement, date).includes(date),
+      )
+    : ledger.completedMovements.filter(
+        (movement) => movement.effectiveDate === date && movement.type !== 'transfer',
+      )
 
   const rows: DailyMovement[] = directMovements.map((movement) => ({
     id: movement.id,
     description: movement.description.trim() || 'Movimiento sin descripción',
     amountCents: movement.type === 'income' ? movement.amountCents : -movement.amountCents,
   }))
-  for (const payment of cardPaymentDetailsForDay(ledger, movements, cardPayments, completedOccurrences, date, today)) {
-    const cardId = payment.cardId ?? ledger.cycles.find((cycle) => cycle.id === payment.cycleId)?.cardId
+  for (const payment of cardPaymentDetailsForDay(
+    ledger,
+    movements,
+    cardPayments,
+    completedOccurrences,
+    date,
+    today,
+  )) {
+    const cardId =
+      payment.cardId ?? ledger.cycles.find((cycle) => cycle.id === payment.cycleId)?.cardId
     const card = ledger.cards.find((item) => item.id === cardId)
     rows.push({
       id: payment.id,

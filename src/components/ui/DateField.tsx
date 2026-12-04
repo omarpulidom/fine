@@ -1,9 +1,22 @@
 import DateTimePicker, { DateTimePickerAndroid } from '@react-native-community/datetimepicker'
 import { useEffect, useRef, useState } from 'react'
-import { Keyboard, Platform, Pressable, type StyleProp, Text, View, type ViewStyle } from 'react-native'
+import {
+  Keyboard,
+  Platform,
+  Pressable,
+  type StyleProp,
+  Text,
+  View,
+  type ViewStyle,
+} from 'react-native'
 import { AppBottomSheet } from '@/components/ui/AppBottomSheet'
 import { CaretRightIcon } from 'phosphor-react-native'
-import { formatDateDisplay, formatShortDateKey, isDateKey, localDateKey } from '@/features/finance/dates'
+import {
+  formatDateDisplay,
+  formatShortDateKey,
+  isDateKey,
+  localDateKey,
+} from '@/features/finance/dates'
 
 type Props = {
   label: string
@@ -77,7 +90,11 @@ export function DateField({
   }
 
   const display = toDate(value)
-  const formatted = display ? (inline ? formatShortDateKey(value) : formatDateDisplay(display)) : placeholder
+  const formatted = display
+    ? inline
+      ? formatShortDateKey(value)
+      : formatDateDisplay(display)
+    : placeholder
 
   function closePicker() {
     setVisible(false)
@@ -95,33 +112,47 @@ export function DateField({
         style,
       ]}
     >
-      {!inline && <Text
-        style={{
-          fontFamily: 'Inter_500Medium',
-          fontSize: 13,
-          color: '#888',
-        }}
-      >
-        {label}
-      </Text>}
+      {!inline && (
+        <Text
+          style={{
+            fontFamily: 'Inter_500Medium',
+            fontSize: 13,
+            color: '#888',
+          }}
+        >
+          {label}
+        </Text>
+      )}
       <Pressable
         onPress={open}
         accessibilityRole='button'
         accessibilityLabel={`${label}: ${formatted}`}
-        style={inline ? {
-          flexDirection: 'row',
-          alignItems: 'center',
-          minHeight: 48,
-          gap: 8,
-          paddingVertical: 8,
-        } : {
-          borderBottomWidth: 1,
-          borderBottomColor: '#ddd',
-          paddingVertical: 12,
-        }}
+        style={
+          inline
+            ? {
+                flexDirection: 'row',
+                alignItems: 'center',
+                minHeight: 48,
+                gap: 8,
+                paddingVertical: 8,
+              }
+            : {
+                borderBottomWidth: 1,
+                borderBottomColor: '#ddd',
+                paddingVertical: 12,
+              }
+        }
       >
         {inline && (
-          <Text style={{ fontFamily: 'Inter_400Regular', fontSize: 14, color: '#101010' }}>{label}</Text>
+          <Text
+            style={{
+              fontFamily: 'Inter_400Regular',
+              fontSize: 14,
+              color: '#101010',
+            }}
+          >
+            {label}
+          </Text>
         )}
         <Text
           style={{
@@ -158,10 +189,7 @@ export function DateField({
         </Pressable>
       )}
       {Platform.OS === 'ios' && (
-        <AppBottomSheet
-          visible={visible}
-          onClose={closePicker}
-        >
+        <AppBottomSheet visible={visible} onClose={closePicker}>
           <Text
             style={{
               fontFamily: 'Inter_600SemiBold',

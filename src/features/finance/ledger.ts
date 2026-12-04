@@ -1,11 +1,20 @@
 import { storageMMKV } from '@/lib/mmkv/stores'
 import type { AccountDesignId } from './accountDesigns'
 import type { CardDesignId } from './cardDesigns'
-import { cutoffForMonth, cycleDates, type BillingRule, previousCutoffMonth } from './billingCalendar'
+import {
+  cutoffForMonth,
+  cycleDates,
+  type BillingRule,
+  previousCutoffMonth,
+} from './billingCalendar'
 import { addDaysKey, isDateKey, localDateKey } from './dates'
 import { allocateInstallments, type Installment } from './installments'
 import { cycleForCardPurchase, scheduledCardChargesByCycle } from './scheduledCardPurchases'
-import { getScheduledMovements, moveCardScheduledMovements, type ScheduledMovement } from './scheduledMovements'
+import {
+  getScheduledMovements,
+  moveCardScheduledMovements,
+  type ScheduledMovement,
+} from './scheduledMovements'
 
 const LEDGER_KEY = 'finance:ledger:v1'
 const LEGACY_BALANCE_KEY = 'finance:cash-account-balance-cents:v1'
@@ -365,7 +374,11 @@ export function statementAmountCents(ledger: Ledger, cycleId: string): number {
   )
 }
 
-export function currentStatementDebtCents(ledger: Ledger, cardId: string, todayKey: string): number {
+export function currentStatementDebtCents(
+  ledger: Ledger,
+  cardId: string,
+  todayKey: string,
+): number {
   const cycle = ledger.cycles
     .filter((item) => item.cardId === cardId && item.cutoffDate <= todayKey)
     .sort((left, right) => right.cutoffDate.localeCompare(left.cutoffDate))[0]
@@ -375,7 +388,9 @@ export function currentStatementDebtCents(ledger: Ledger, cardId: string, todayK
 function automaticCycles(ledger: Ledger, card: CreditCard, today: string): BillingCycle[] {
   if (!card.billingRule) return []
   const existingMonths = new Set(
-    ledger.cycles.filter((cycle) => cycle.cardId === card.id).map((cycle) => cycle.cutoffDate.slice(0, 7)),
+    ledger.cycles
+      .filter((cycle) => cycle.cardId === card.id)
+      .map((cycle) => cycle.cutoffDate.slice(0, 7)),
   )
   const anchorMonth = card.billingRule.anchorCutoffMonth
   const todayMonth = today.slice(0, 7)
@@ -404,15 +419,34 @@ function automaticCycles(ledger: Ledger, card: CreditCard, today: string): Billi
 }
 
 export function ensureBillingCalendar(ledger: Ledger, today: string): Ledger {
-  const cycles = [...ledger.cycles]
+  const cycles = [
+    ...ledger.cycles,
+  ]
   for (const card of ledger.cards) {
-    cycles.push(...automaticCycles({ ...ledger, cycles }, card, today))
+    cycles.push(
+      ...automaticCycles(
+        {
+          ...ledger,
+          cycles,
+        },
+        card,
+        today,
+      ),
+    )
   }
-  return cycles.length === ledger.cycles.length ? ledger : persist({ ...ledger, cycles })
+  return cycles.length === ledger.cycles.length
+    ? ledger
+    : persist({
+        ...ledger,
+        cycles,
+      })
 }
 
 export function completedScheduledOccurrenceKeys(ledger: Ledger): string[] {
-  return [...ledger.completedMovements, ...ledger.cardActivity]
+  return [
+    ...ledger.completedMovements,
+    ...ledger.cardActivity,
+  ]
     .filter((item) => item.sourceScheduledId && item.sourceOccurrenceDate)
     .map((item) => `${item.sourceScheduledId}:${item.sourceOccurrenceDate}`)
 }
@@ -423,35 +457,69 @@ export function projectedCardPayments(
   todayKey = localDateKey(new Date()),
   horizonDays = 180,
   completedOccurrences: ReadonlySet<string> = new Set(),
-): { date: string; amountCents: number; cycleId: string }[] {
+): {
+  date: string
+  amountCents: number
+  cycleId: string
+}[] {
   const futureCharges = scheduledCardChargesByCycle(
-    ledger, movements, addDaysKey(todayKey, horizonDays), completedOccurrences,
+    ledger,
+    movements,
+    addDaysKey(todayKey, horizonDays),
+    completedOccurrences,
   )
   const payments = ledger.cycles.flatMap((cycle) => {
     const automatic = cycle.paymentMode === 'automatic'
     const future = futureCharges.get(cycle.id) ?? 0
     if (automatic) {
-      const amountCents = Math.max(0,
-        statementAmountCents(ledger, cycle.id) + future - cycle.paidAmountCents)
+      const amountCents = Math.max(
+        0,
+        statementAmountCents(ledger, cycle.id) + future - cycle.paidAmountCents,
+      )
       return amountCents > 0
-        ? [{ date: cycle.dueDate, amountCents, cycleId: cycle.id }]
+        ? [
+            {
+              date: cycle.dueDate,
+              amountCents,
+              cycleId: cycle.id,
+            },
+          ]
         : []
     }
     const actualScheduled = ledger.cardActivity
-      .filter((activity) => activity.type === 'purchase' &&
-        activity.cycleId === cycle.id && activity.sourceScheduledId)
+      .filter(
+        (activity) =>
+          activity.type === 'purchase' &&
+          activity.cycleId === cycle.id &&
+          activity.sourceScheduledId,
+      )
       .reduce((total, activity) => total + activity.amountCents, 0)
     const manualAmount = Math.max(0, cycle.scheduledAmountCents - cycle.paidAmountCents)
-    const uncoveredScheduledPurchases = Math.max(0,
-      actualScheduled - cycle.scheduledAmountCents)
-    const scheduledAmount = Math.max(0, future + uncoveredScheduledPurchases -
-      Math.max(0, cycle.paidAmountCents - cycle.scheduledAmountCents))
+    const uncoveredScheduledPurchases = Math.max(0, actualScheduled - cycle.scheduledAmountCents)
+    const scheduledAmount = Math.max(
+      0,
+      future +
+        uncoveredScheduledPurchases -
+        Math.max(0, cycle.paidAmountCents - cycle.scheduledAmountCents),
+    )
     return [
       ...(cycle.scheduledDate && manualAmount > 0
-        ? [{ date: cycle.scheduledDate, amountCents: manualAmount, cycleId: cycle.id }]
+        ? [
+            {
+              date: cycle.scheduledDate,
+              amountCents: manualAmount,
+              cycleId: cycle.id,
+            },
+          ]
         : []),
       ...(scheduledAmount > 0
-        ? [{ date: cycle.dueDate, amountCents: scheduledAmount, cycleId: cycle.id }]
+        ? [
+            {
+              date: cycle.dueDate,
+              amountCents: scheduledAmount,
+              cycleId: cycle.id,
+            },
+          ]
         : []),
     ]
   })
@@ -459,17 +527,30 @@ export function projectedCardPayments(
   for (const payment of payments) {
     const key = `${payment.cycleId}:${payment.date}`
     const previous = combined.get(key)
-    combined.set(key, previous
-      ? { ...previous, amountCents: previous.amountCents + payment.amountCents }
-      : payment)
+    combined.set(
+      key,
+      previous
+        ? {
+            ...previous,
+            amountCents: previous.amountCents + payment.amountCents,
+          }
+        : payment,
+    )
   }
-  return [...combined.values()]
+  return [
+    ...combined.values(),
+  ]
 }
 
 export function activateAutomaticBilling(cardId: string, nextDueDate: string): Ledger {
   const ledger = getLedger()
   const card = ledger.cards.find((item) => item.id === cardId)
-  if (!card || card.billingRule || !isDateKey(nextDueDate) || nextDueDate <= localDateKey(new Date())) {
+  if (
+    !card ||
+    card.billingRule ||
+    !isDateKey(nextDueDate) ||
+    nextDueDate <= localDateKey(new Date())
+  ) {
     throw new Error('Selecciona una fecha límite futura válida.')
   }
   const billingRule = {
@@ -478,7 +559,14 @@ export function activateAutomaticBilling(cardId: string, nextDueDate: string): L
   }
   const updated = {
     ...ledger,
-    cards: ledger.cards.map((item) => item.id === cardId ? { ...item, billingRule } : item),
+    cards: ledger.cards.map((item) =>
+      item.id === cardId
+        ? {
+            ...item,
+            billingRule,
+          }
+        : item,
+    ),
   }
   return ensureBillingCalendar(persist(updated), localDateKey(new Date()))
 }
@@ -491,9 +579,15 @@ export function confirmCycleStatement(
   const ledger = getLedger()
   const cycle = ledger.cycles.find((item) => item.id === cycleId)
   const card = ledger.cards.find((item) => item.id === cycle?.cardId)
-  if (!cycle || !card || !cycle.automatic || !Number.isSafeInteger(openingCents) ||
-      openingCents < 0 ||
-      !isDateKey(dueDate) || dueDate <= cycle.cutoffDate) {
+  if (
+    !cycle ||
+    !card ||
+    !cycle.automatic ||
+    !Number.isSafeInteger(openingCents) ||
+    openingCents < 0 ||
+    !isDateKey(dueDate) ||
+    dueDate <= cycle.cutoffDate
+  ) {
     throw new Error('Revisa el saldo pendiente y la fecha límite.')
   }
   const delta = openingCents - cycle.openingStatementCents
@@ -505,13 +599,25 @@ export function confirmCycleStatement(
   }
   return persist({
     ...ledger,
-    cards: ledger.cards.map((item) => item.id === card.id
-      ? { ...item, unbilledOpeningCents: item.unbilledOpeningCents - delta }
-      : item),
-    cycles: ledger.cycles.map((item) => item.id === cycleId
-      ? { ...item, openingStatementCents: openingCents, dueDate, dueDateConfirmed: true,
-          paymentMode: 'automatic' as const }
-      : item),
+    cards: ledger.cards.map((item) =>
+      item.id === card.id
+        ? {
+            ...item,
+            unbilledOpeningCents: item.unbilledOpeningCents - delta,
+          }
+        : item,
+    ),
+    cycles: ledger.cycles.map((item) =>
+      item.id === cycleId
+        ? {
+            ...item,
+            openingStatementCents: openingCents,
+            dueDate,
+            dueDateConfirmed: true,
+            paymentMode: 'automatic' as const,
+          }
+        : item,
+    ),
   })
 }
 
@@ -539,19 +645,22 @@ export function createCreditCard(card: CreditCard, initialCycle: BillingCycle | 
       initialCycle.dueDate <= initialCycle.cutoffDate)
   )
     throw new Error('Ciclo inicial inválido')
-  return ensureBillingCalendar(persist({
-    ...ledger,
-    cards: [
-      ...ledger.cards,
-      card,
-    ],
-    cycles: initialCycle
-      ? [
-          ...ledger.cycles,
-          initialCycle,
-        ]
-      : ledger.cycles,
-  }), localDateKey(new Date()))
+  return ensureBillingCalendar(
+    persist({
+      ...ledger,
+      cards: [
+        ...ledger.cards,
+        card,
+      ],
+      cycles: initialCycle
+        ? [
+            ...ledger.cycles,
+            initialCycle,
+          ]
+        : ledger.cycles,
+    }),
+    localDateKey(new Date()),
+  )
 }
 
 export function deleteCreditCard(cardId: string): Ledger {
@@ -567,29 +676,57 @@ export function deleteCreditCard(cardId: string): Ledger {
   })
 }
 
-export type CardRemovalTarget = { cardId: string } | { accountId: string } | null
+export type CardRemovalTarget =
+  | {
+      cardId: string
+    }
+  | {
+      accountId: string
+    }
+  | null
 
-export function removeCreditCardWithAssociations(cardId: string, target: CardRemovalTarget): Ledger {
+export function removeCreditCardWithAssociations(
+  cardId: string,
+  target: CardRemovalTarget,
+): Ledger {
   const ledger = getLedger()
   const card = ledger.cards.find((item) => item.id === cardId)
   if (!card) throw new Error('No se encontró la tarjeta.')
-  const targetCard = target && 'cardId' in target
-    ? ledger.cards.find((item) => item.id === target.cardId && item.id !== cardId) : undefined
-  const targetAccount = target && 'accountId' in target
-    ? ledger.accounts.find((item) => item.id === target.accountId) : undefined
-  if (target && !targetCard && !targetAccount) throw new Error('Selecciona otro instrumento válido.')
+  const targetCard =
+    target && 'cardId' in target
+      ? ledger.cards.find((item) => item.id === target.cardId && item.id !== cardId)
+      : undefined
+  const targetAccount =
+    target && 'accountId' in target
+      ? ledger.accounts.find((item) => item.id === target.accountId)
+      : undefined
+  if (target && !targetCard && !targetAccount)
+    throw new Error('Selecciona otro instrumento válido.')
   const scheduledPurchases = getScheduledMovements().filter((item) => item.cardId === cardId)
-  if (targetCard && scheduledPurchases.some((item) =>
-    !cycleForCardPurchase(ledger, targetCard.id, item.effectiveDate) ||
-    (item.recurrence && !targetCard.billingRule))) {
+  if (
+    targetCard &&
+    scheduledPurchases.some(
+      (item) =>
+        !cycleForCardPurchase(ledger, targetCard.id, item.effectiveDate) ||
+        (item.recurrence && !targetCard.billingRule),
+    )
+  ) {
     throw new Error('La tarjeta de destino no tiene ciclos para todas las compras programadas.')
   }
-  const cycleIds = new Set(ledger.cycles.filter((cycle) => cycle.cardId === cardId).map((cycle) => cycle.id))
-  const activity = ledger.cardActivity.filter((item) => item.cardId === cardId || cycleIds.has(item.cycleId))
+  const cycleIds = new Set(
+    ledger.cycles.filter((cycle) => cycle.cardId === cardId).map((cycle) => cycle.id),
+  )
+  const activity = ledger.cardActivity.filter(
+    (item) => item.cardId === cardId || cycleIds.has(item.cycleId),
+  )
   const payments = activity.filter((item) => item.type === 'payment')
   const purchases = activity.filter((item) => item.type === 'purchase')
-  const accounts = ledger.accounts.map((item) => ({ ...item }))
-  const completedMovements = [...ledger.completedMovements]
+  const accounts = ledger.accounts.map((item) => ({
+    ...item,
+  }))
+  const completedMovements = [
+    ...ledger.completedMovements,
+  ]
   if (!targetCard) {
     for (const payment of payments) {
       const source = accounts.find((item) => item.id === payment.sourceAccountId)
@@ -599,45 +736,97 @@ export function removeCreditCardWithAssociations(cardId: string, target: CardRem
     if (targetAccount) {
       const account = accounts.find((item) => item.id === targetAccount.id)
       if (!account) throw new Error('No se encontró la cuenta de destino.')
-      const openingDebt = card.currentDebtCents +
+      const openingDebt =
+        card.currentDebtCents +
         payments.reduce((sum, item) => sum + item.amountCents, 0) -
         purchases.reduce((sum, item) => sum + item.amountCents, 0)
       if (openingDebt < 0) throw new Error('La deuda inicial no se puede conciliar.')
       const charges = [
-        ...purchases.map((item) => ({ amountCents: item.amountCents,
-          effectiveDate: item.effectiveDate, description: item.description,
+        ...purchases.map((item) => ({
+          amountCents: item.amountCents,
+          effectiveDate: item.effectiveDate,
+          description: item.description,
           sourceScheduledId: item.sourceScheduledId,
-          sourceOccurrenceDate: item.sourceOccurrenceDate })),
-        ...(openingDebt ? [{ amountCents: openingDebt, effectiveDate: card.createdDate,
-          description: `Deuda inicial de ${card.name}` }] : []),
+          sourceOccurrenceDate: item.sourceOccurrenceDate,
+        })),
+        ...(openingDebt
+          ? [
+              {
+                amountCents: openingDebt,
+                effectiveDate: card.createdDate,
+                description: `Deuda inicial de ${card.name}`,
+              },
+            ]
+          : []),
       ]
       for (const charge of charges) {
         account.balanceCents -= charge.amountCents
-        completedMovements.push({ id: newMovementId(), type: 'expense', accountId: account.id,
-          ...charge, effectiveDate: charge.effectiveDate < (account.asOfDate ?? '')
-            ? localDateKey(new Date()) : charge.effectiveDate })
+        completedMovements.push({
+          id: newMovementId(),
+          type: 'expense',
+          accountId: account.id,
+          ...charge,
+          effectiveDate:
+            charge.effectiveDate < (account.asOfDate ?? '')
+              ? localDateKey(new Date())
+              : charge.effectiveDate,
+        })
       }
     }
   }
   if (accounts.some((item) => !Number.isSafeInteger(item.balanceCents))) {
     throw new Error('El saldo resultante está fuera de rango.')
   }
-  if (targetCard && (!Number.isSafeInteger(targetCard.currentDebtCents + card.currentDebtCents) ||
-    !Number.isSafeInteger(targetCard.unbilledOpeningCents + card.unbilledOpeningCents))) {
+  if (
+    targetCard &&
+    (!Number.isSafeInteger(targetCard.currentDebtCents + card.currentDebtCents) ||
+      !Number.isSafeInteger(targetCard.unbilledOpeningCents + card.unbilledOpeningCents))
+  ) {
     throw new Error('La deuda resultante está fuera de rango.')
   }
   const next = {
     ...ledger,
     accounts,
     completedMovements,
-    cards: ledger.cards.filter((item) => item.id !== cardId).map((item) =>
-      item.id === targetCard?.id ? { ...item,
-        currentDebtCents: item.currentDebtCents + card.currentDebtCents,
-        unbilledOpeningCents: item.unbilledOpeningCents + card.unbilledOpeningCents } : item),
-    cycles: ledger.cycles.flatMap((cycle) => cycle.cardId !== cardId ? [cycle] :
-      targetCard ? [{ ...cycle, cardId: targetCard.id }] : []),
-    cardActivity: ledger.cardActivity.flatMap((item) => item.cardId !== cardId ? [item] :
-      targetCard ? [{ ...item, cardId: targetCard.id }] : []),
+    cards: ledger.cards
+      .filter((item) => item.id !== cardId)
+      .map((item) =>
+        item.id === targetCard?.id
+          ? {
+              ...item,
+              currentDebtCents: item.currentDebtCents + card.currentDebtCents,
+              unbilledOpeningCents: item.unbilledOpeningCents + card.unbilledOpeningCents,
+            }
+          : item,
+      ),
+    cycles: ledger.cycles.flatMap((cycle) =>
+      cycle.cardId !== cardId
+        ? [
+            cycle,
+          ]
+        : targetCard
+          ? [
+              {
+                ...cycle,
+                cardId: targetCard.id,
+              },
+            ]
+          : [],
+    ),
+    cardActivity: ledger.cardActivity.flatMap((item) =>
+      item.cardId !== cardId
+        ? [
+            item,
+          ]
+        : targetCard
+          ? [
+              {
+                ...item,
+                cardId: targetCard.id,
+              },
+            ]
+          : [],
+    ),
   }
   moveCardScheduledMovements(cardId, target)
   return persist(next)
@@ -695,12 +884,26 @@ export function updateCreditCardSettings(
         : card,
     ),
     cycles: ledger.cycles.map((cycle) => {
-      if (cycle.cardId !== cardId || !cycle.automatic || cycle.dueDateConfirmed ||
-          cycle.openingStatementCents > 0 || cycle.paidAmountCents > 0 ||
-          ledger.cardActivity.some((item) => item.cycleId === cycle.id ||
-            item.installments?.some((part) => part.cycleId === cycle.id))) return cycle
+      if (
+        cycle.cardId !== cardId ||
+        !cycle.automatic ||
+        cycle.dueDateConfirmed ||
+        cycle.openingStatementCents > 0 ||
+        cycle.paidAmountCents > 0 ||
+        ledger.cardActivity.some(
+          (item) =>
+            item.cycleId === cycle.id ||
+            item.installments?.some((part) => part.cycleId === cycle.id),
+        )
+      )
+        return cycle
       const nextCutoff = cutoffForMonth(cycle.cutoffDate.slice(0, 7), cutoffDay)
-      return nextCutoff < cycle.dueDate ? { ...cycle, cutoffDate: nextCutoff } : cycle
+      return nextCutoff < cycle.dueDate
+        ? {
+            ...cycle,
+            cutoffDate: nextCutoff,
+          }
+        : cycle
     }),
   })
 }
@@ -790,12 +993,15 @@ export function addCardActivity(activity: CardActivity, todayKey: string): Ledge
     !Number.isSafeInteger(activity.amountCents) ||
     activity.amountCents <= 0 ||
     activity.effectiveDate < card.createdDate ||
-    (activity.sourceScheduledId && (!activity.sourceOccurrenceDate ||
-      !isDateKey(activity.sourceOccurrenceDate))) ||
+    (activity.sourceScheduledId &&
+      (!activity.sourceOccurrenceDate || !isDateKey(activity.sourceOccurrenceDate))) ||
     (activity.sourceOccurrenceDate && !activity.sourceScheduledId) ||
-    (activity.sourceScheduledId && ledger.cardActivity.some((item) =>
-      item.sourceScheduledId === activity.sourceScheduledId &&
-      item.sourceOccurrenceDate === activity.sourceOccurrenceDate)) ||
+    (activity.sourceScheduledId &&
+      ledger.cardActivity.some(
+        (item) =>
+          item.sourceScheduledId === activity.sourceScheduledId &&
+          item.sourceOccurrenceDate === activity.sourceOccurrenceDate,
+      )) ||
     ledger.cardActivity.some((item) => item.id === activity.id)
   )
     throw new Error('Actividad inválida')
@@ -866,17 +1072,20 @@ export function completeScheduledCardPurchase(
   const ledger = getLedger()
   const cycle = cycleForCardPurchase(ledger, movement.cardId, todayKey)
   if (!cycle) throw new Error('La tarjeta no tiene un ciclo de pago para esta compra.')
-  return addCardActivity({
-    id: newCardActivityId(),
-    type: 'purchase',
-    cardId: movement.cardId,
-    cycleId: cycle.id,
-    amountCents: movement.amountCents,
-    effectiveDate: todayKey,
-    description: movement.description,
-    sourceScheduledId: movement.id,
-    sourceOccurrenceDate: occurrenceDate,
-  }, todayKey)
+  return addCardActivity(
+    {
+      id: newCardActivityId(),
+      type: 'purchase',
+      cardId: movement.cardId,
+      cycleId: cycle.id,
+      amountCents: movement.amountCents,
+      effectiveDate: todayKey,
+      description: movement.description,
+      sourceScheduledId: movement.id,
+      sourceOccurrenceDate: occurrenceDate,
+    },
+    todayKey,
+  )
 }
 
 export function deleteCardActivity(id: string): Ledger {

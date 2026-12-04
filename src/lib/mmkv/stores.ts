@@ -18,18 +18,42 @@ const storageMMKV = new MMKV({
 })
 
 if (!storageMMKV.getBoolean(MIGRATED_KEY)) {
-  const legacy = new MMKV({ id: 'main-store-id', encryptionKey: 'encryption-key' })
+  const legacy = new MMKV({
+    id: 'main-store-id',
+    encryptionKey: 'encryption-key',
+  })
   for (const key of legacy.getAllKeys()) {
     if (storageMMKV.contains(key)) continue
     let string: string | undefined
     let number: number | undefined
     let boolean: boolean | undefined
-    try { string = legacy.getString(key) } catch { /* Another MMKV value type. */ }
-    if (string !== undefined) { storageMMKV.set(key, string); continue }
-    try { number = legacy.getNumber(key) } catch { /* Another MMKV value type. */ }
-    if (number !== undefined) { storageMMKV.set(key, number); continue }
-    try { boolean = legacy.getBoolean(key) } catch { /* Another MMKV value type. */ }
-    if (boolean !== undefined) { storageMMKV.set(key, boolean); continue }
+    try {
+      string = legacy.getString(key)
+    } catch {
+      /* Another MMKV value type. */
+    }
+    if (string !== undefined) {
+      storageMMKV.set(key, string)
+      continue
+    }
+    try {
+      number = legacy.getNumber(key)
+    } catch {
+      /* Another MMKV value type. */
+    }
+    if (number !== undefined) {
+      storageMMKV.set(key, number)
+      continue
+    }
+    try {
+      boolean = legacy.getBoolean(key)
+    } catch {
+      /* Another MMKV value type. */
+    }
+    if (boolean !== undefined) {
+      storageMMKV.set(key, boolean)
+      continue
+    }
     throw new Error(`No se pudo migrar el dato local: ${key}`)
   }
   storageMMKV.set(MIGRATED_KEY, true)
@@ -45,7 +69,6 @@ function WARNING_CLEAR_ALL_MMKVS_INSTANCES() {
   } catch (error) {
     console.error('Error clearing main storage:', error)
   }
-
 }
 
 export { storageMMKV, WARNING_CLEAR_ALL_MMKVS_INSTANCES }

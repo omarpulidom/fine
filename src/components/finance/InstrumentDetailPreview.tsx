@@ -59,10 +59,20 @@ export function InstrumentDetailPreview({
     .filter((cycle) => statementAmountCents(ledger, cycle.id) > cycle.paidAmountCents)
     .sort((left, right) => comparePaymentCycles(left, right, todayKey))[0]
   const nextPayment = card
-    ? projectedCardPayments(ledger, getScheduledMovements(), todayKey, 180,
-        new Set([...getSkippedOccurrences(), ...completedScheduledOccurrenceKeys(ledger)]))
-        .filter((payment) => payment.date >= todayKey &&
-          cardCycles.some((cycle) => cycle.id === payment.cycleId))
+    ? projectedCardPayments(
+        ledger,
+        getScheduledMovements(),
+        todayKey,
+        180,
+        new Set([
+          ...getSkippedOccurrences(),
+          ...completedScheduledOccurrenceKeys(ledger),
+        ]),
+      )
+        .filter(
+          (payment) =>
+            payment.date >= todayKey && cardCycles.some((cycle) => cycle.id === payment.cycleId),
+        )
         .sort((left, right) => left.date.localeCompare(right.date))[0]
     : undefined
   const nextPaymentCycle = cardCycles.find((cycle) => cycle.id === nextPayment?.cycleId)
@@ -266,9 +276,11 @@ export function InstrumentDetailPreview({
           ))
         ) : (
           <EmptyState
-            message={account
-              ? 'Los ingresos y gastos de esta cuenta aparecerán aquí.'
-              : 'Las compras y pagos de esta tarjeta aparecerán aquí.'}
+            message={
+              account
+                ? 'Los ingresos y gastos de esta cuenta aparecerán aquí.'
+                : 'Las compras y pagos de esta tarjeta aparecerán aquí.'
+            }
           />
         )}
         {activity.length > 3 && (

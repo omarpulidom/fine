@@ -192,8 +192,12 @@ export default function ScheduledMovementsScreen() {
           completedOccurrences={completedOccurrences}
           todayKey={todayKey}
           onEdit={(movement) => {
-            router.push({ pathname: '/scheduled-movement-form',
-              params: { movementId: movement.id } })
+            router.push({
+              pathname: '/scheduled-movement-form',
+              params: {
+                movementId: movement.id,
+              },
+            })
           }}
           onComplete={completeMovement}
           onDelete={deleteMovement}

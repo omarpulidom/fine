@@ -15,12 +15,7 @@ type Props = {
   dark?: boolean
 }
 
-export function AppBottomSheet({
-  visible,
-  onClose,
-  children,
-  dark = false,
-}: Props) {
+export function AppBottomSheet({ visible, onClose, children, dark = false }: Props) {
   const sheetRef = useRef<BottomSheetModal>(null)
   const { height } = useWindowDimensions()
 

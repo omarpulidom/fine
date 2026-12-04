@@ -8,21 +8,26 @@ const key = process.env.EXPO_PUBLIC_SUPABASE_KEY
 
 const sessionStorage = {
   getItem: (item: string) => storageMMKV.getString(item) ?? null,
-  setItem: (item: string, value: string) => { storageMMKV.set(item, value) },
-  removeItem: (item: string) => { storageMMKV.delete(item) },
+  setItem: (item: string, value: string) => {
+    storageMMKV.set(item, value)
+  },
+  removeItem: (item: string) => {
+    storageMMKV.delete(item)
+  },
 }
 
-export const supabase: SupabaseClient | null = url && key
-  ? createClient(url, key, {
-      auth: {
-        storage: sessionStorage,
-        autoRefreshToken: true,
-        persistSession: true,
-        detectSessionInUrl: false,
-        flowType: 'pkce',
-      },
-    })
-  : null
+export const supabase: SupabaseClient | null =
+  url && key
+    ? createClient(url, key, {
+        auth: {
+          storage: sessionStorage,
+          autoRefreshToken: true,
+          persistSession: true,
+          detectSessionInUrl: false,
+          flowType: 'pkce',
+        },
+      })
+    : null
 
 if (supabase) {
   AppState.addEventListener('change', (state) => {

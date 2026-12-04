@@ -27,17 +27,20 @@ export default function MovementsScreen() {
     create?: string
   }>()
   const [ledger, setLedger] = useState(getLedger)
-  useFocusEffect(useCallback(() => {
-    setLedger(getLedger())
-  }, []))
+  useFocusEffect(
+    useCallback(() => {
+      setLedger(getLedger())
+    }, []),
+  )
   const [editing, setEditing] = useState<CompletedMovement | null | undefined>(
     create === '1' ? null : undefined,
   )
   const [notice, setNotice] = useState('')
   const todayKey = localDateKey(new Date())
   const canRegister = ledger.accounts.length > 0 || ledger.cards.length > 0
-  const sorted = [...ledger.completedMovements]
-    .sort((left, right) => right.effectiveDate.localeCompare(left.effectiveDate))
+  const sorted = [
+    ...ledger.completedMovements,
+  ].sort((left, right) => right.effectiveDate.localeCompare(left.effectiveDate))
 
   function open(movement: CompletedMovement | null) {
     setEditing(movement)
@@ -119,10 +122,21 @@ export default function MovementsScreen() {
             color: MUTED,
           }}
         >
-          Los gastos e ingresos de tus cuentas aparecen aquí. Las compras y pagos se registran en el historial de su tarjeta.
+          Los gastos e ingresos de tus cuentas aparecen aquí. Las compras y pagos se registran en el
+          historial de su tarjeta.
         </Text>
         <Pressable
-          onPress={() => (canRegister ? open(null) : router.push({ pathname: '/accounts', params: { create: '1', returnTo: 'movements' } }))}
+          onPress={() =>
+            canRegister
+              ? open(null)
+              : router.push({
+                  pathname: '/accounts',
+                  params: {
+                    create: '1',
+                    returnTo: 'movements',
+                  },
+                })
+          }
           style={{
             marginTop: 26,
             height: 52,
@@ -145,12 +159,23 @@ export default function MovementsScreen() {
           </Text>
         </Pressable>
         {!!notice && (
-          <Text accessibilityLiveRegion='polite' style={{ marginTop: 14, fontFamily: regular, color: INK }}>
+          <Text
+            accessibilityLiveRegion='polite'
+            style={{
+              marginTop: 14,
+              fontFamily: regular,
+              color: INK,
+            }}
+          >
             {notice}
           </Text>
         )}
         {sorted.length === 0 && (
-          <View style={{ marginTop: 18 }}>
+          <View
+            style={{
+              marginTop: 18,
+            }}
+          >
             <EmptyState message='Los movimientos que registres aparecerán aquí.' />
           </View>
         )}
@@ -235,9 +260,11 @@ export default function MovementsScreen() {
         onSave={(next, cardActivityType) => {
           setLedger(next)
           if (cardActivityType) {
-            setNotice(cardActivityType === 'purchase'
-              ? 'Compra guardada en el historial de la tarjeta.'
-              : 'Pago guardado en el historial de la tarjeta.')
+            setNotice(
+              cardActivityType === 'purchase'
+                ? 'Compra guardada en el historial de la tarjeta.'
+                : 'Pago guardado en el historial de la tarjeta.',
+            )
           }
         }}
         onAddInstrument={() => {

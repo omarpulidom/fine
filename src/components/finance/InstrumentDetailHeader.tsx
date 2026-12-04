@@ -205,33 +205,62 @@ export function InstrumentDetailHeader({
         ))}
       </View>
       {amountDueCents !== undefined && (
-        <View style={{
-          backgroundColor: '#fff',
-          borderRadius: 16,
-          paddingHorizontal: 16,
-          paddingVertical: 4,
-          marginBottom: 6,
-        }}>
-          {([
-            ['Deuda actual', amountCents - amountDueCents],
-            ['Deuda total', amountCents],
-          ] as const).map(([label, cents], index) => (
-            <View key={label} style={{
-              flexDirection: 'row',
-              justifyContent: 'space-between',
-              alignItems: 'center',
-              gap: 16,
-              minHeight: 42,
-              paddingVertical: 8,
-              borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
-              borderTopColor: '#e8e8e8',
-            }}>
-              <Text style={{ fontFamily: regular, fontSize: 13, color: muted }}>{label}</Text>
+        <View
+          style={{
+            backgroundColor: '#fff',
+            borderRadius: 16,
+            paddingHorizontal: 16,
+            paddingVertical: 4,
+            marginBottom: 6,
+          }}
+        >
+          {(
+            [
+              [
+                'Deuda actual',
+                amountCents - amountDueCents,
+              ],
+              [
+                'Deuda total',
+                amountCents,
+              ],
+            ] as const
+          ).map(([label, cents], index) => (
+            <View
+              key={label}
+              style={{
+                flexDirection: 'row',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 16,
+                minHeight: 42,
+                paddingVertical: 8,
+                borderTopWidth: index === 0 ? 0 : StyleSheet.hairlineWidth,
+                borderTopColor: '#e8e8e8',
+              }}
+            >
+              <Text
+                style={{
+                  fontFamily: regular,
+                  fontSize: 13,
+                  color: muted,
+                }}
+              >
+                {label}
+              </Text>
               <Text
                 numberOfLines={1}
                 adjustsFontSizeToFit
                 minimumFontScale={0.7}
-                style={{ fontFamily: medium, fontVariant: ['tabular-nums'], fontSize: 14, color: ink, flexShrink: 1 }}
+                style={{
+                  fontFamily: medium,
+                  fontVariant: [
+                    'tabular-nums',
+                  ],
+                  fontSize: 14,
+                  color: ink,
+                  flexShrink: 1,
+                }}
               >
                 {formatMoney(cents)}
               </Text>

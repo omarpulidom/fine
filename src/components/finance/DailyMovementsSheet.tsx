@@ -16,21 +16,59 @@ export function DailyMovementsSheet({
 }) {
   return (
     <AppBottomSheet visible={visible} onClose={onClose} dark>
-      <Text accessibilityRole="header" style={[styles.text, styles.heading]}>{dateLabel}</Text>
+      <Text
+        accessibilityRole='header'
+        style={[
+          styles.text,
+          styles.heading,
+        ]}
+      >
+        {dateLabel}
+      </Text>
       {movements.map(({ id, description, amountCents, charges }, index) => (
         <View key={id} style={index < movements.length - 1 ? styles.movement : undefined}>
           <View style={styles.row}>
-            <Text style={[styles.text, styles.description]}>{description}</Text>
-            <Text style={[styles.text, styles.amount, amountCents < 0 && styles.muted]}>
-              {amountCents < 0 ? '−' : '+'}{formatMoney(Math.abs(amountCents))}
+            <Text
+              style={[
+                styles.text,
+                styles.description,
+              ]}
+            >
+              {description}
+            </Text>
+            <Text
+              style={[
+                styles.text,
+                styles.amount,
+                amountCents < 0 && styles.muted,
+              ]}
+            >
+              {amountCents < 0 ? '−' : '+'}
+              {formatMoney(Math.abs(amountCents))}
             </Text>
           </View>
           {charges && charges.length > 0 && (
             <View style={styles.charges}>
               {charges.map((charge) => (
                 <View key={charge.id} style={styles.chargeRow}>
-                  <Text style={[styles.text, styles.muted, styles.chargeDescription]}>{charge.description}</Text>
-                  <Text style={[styles.text, styles.muted, styles.chargeAmount]}>{formatMoney(charge.amountCents)}</Text>
+                  <Text
+                    style={[
+                      styles.text,
+                      styles.muted,
+                      styles.chargeDescription,
+                    ]}
+                  >
+                    {charge.description}
+                  </Text>
+                  <Text
+                    style={[
+                      styles.text,
+                      styles.muted,
+                      styles.chargeAmount,
+                    ]}
+                  >
+                    {formatMoney(charge.amountCents)}
+                  </Text>
                 </View>
               ))}
             </View>
@@ -72,7 +110,9 @@ const styles = StyleSheet.create({
     fontSize: 14,
   },
   amount: {
-    fontVariant: ['tabular-nums'],
+    fontVariant: [
+      'tabular-nums',
+    ],
     fontSize: 14,
   },
   charges: {
@@ -93,7 +133,9 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   chargeAmount: {
-    fontVariant: ['tabular-nums'],
+    fontVariant: [
+      'tabular-nums',
+    ],
     fontSize: 13,
   },
 })

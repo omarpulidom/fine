@@ -27,10 +27,18 @@ type PendingCharge = AppliedCardCharge & {
 function applyPayment(payment: Payment, charges: PendingCharge[]): AppliedCardCharge[] {
   // The ledger records payments against the cycle. This allocation is for display.
   const available = charges
-    .filter((charge) => charge.remainingCents > 0 && charge.date <= payment.date &&
-      (payment.projected || !charge.projected))
-    .sort((left, right) => right.remainingCents - left.remainingCents ||
-      left.date.localeCompare(right.date) || left.id.localeCompare(right.id))
+    .filter(
+      (charge) =>
+        charge.remainingCents > 0 &&
+        charge.date <= payment.date &&
+        (payment.projected || !charge.projected),
+    )
+    .sort(
+      (left, right) =>
+        right.remainingCents - left.remainingCents ||
+        left.date.localeCompare(right.date) ||
+        left.id.localeCompare(right.id),
+    )
 
   const applied: AppliedCardCharge[] = []
   let remaining = payment.amountCents
@@ -47,9 +55,10 @@ function applyPayment(payment: Payment, charges: PendingCharge[]): AppliedCardCh
     remaining -= charge.remainingCents
     applied.push({
       id: charge.id,
-      description: charge.remainingCents < charge.amountCents
-        ? `${charge.description} · restante`
-        : charge.description,
+      description:
+        charge.remainingCents < charge.amountCents
+          ? `${charge.description} · restante`
+          : charge.description,
       amountCents: charge.remainingCents,
     })
     charge.remainingCents = 0
@@ -75,7 +84,11 @@ export function cardPaymentDetailsForDay(
 ) {
   const payments: Payment[] = ledger.cardActivity
     .filter((activity) => activity.type === 'payment' && activity.effectiveDate <= date)
-    .map((activity) => ({ ...activity, date: activity.effectiveDate, projected: false }))
+    .map((activity) => ({
+      ...activity,
+      date: activity.effectiveDate,
+      projected: false,
+    }))
   for (const payment of cardPayments) {
     if (payment.date <= today || payment.date > date || payment.amountCents <= 0) continue
     payments.push({
@@ -116,7 +129,12 @@ export function cardPaymentDetailsForDay(
     }
   }
   if (date > today) {
-    for (const charge of scheduledCardPurchaseOccurrences(ledger, movements, date, completedOccurrences)) {
+    for (const charge of scheduledCardPurchaseOccurrences(
+      ledger,
+      movements,
+      date,
+      completedOccurrences,
+    )) {
       const { movement } = charge
       chargesByCycle.get(charge.cycleId)?.push({
         id: `scheduled:${movement.id}:${charge.date}`,
@@ -129,13 +147,19 @@ export function cardPaymentDetailsForDay(
     }
   }
 
-  const details: (Payment & { charges: AppliedCardCharge[] })[] = []
+  const details: (Payment & {
+    charges: AppliedCardCharge[]
+  })[] = []
   // Replay earlier payments against the same pending charges before displaying this date.
   for (const payment of payments.sort((left, right) => left.date.localeCompare(right.date))) {
     const pending = chargesByCycle.get(payment.cycleId)
     if (!pending) continue
     const charges = applyPayment(payment, pending)
-    if (payment.date === date) details.push({ ...payment, charges })
+    if (payment.date === date)
+      details.push({
+        ...payment,
+        charges,
+      })
   }
   return details
 }

@@ -17,35 +17,52 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
   const mismatch = !!session && !!ownerId && ownerId !== session.user.id
 
   useEffect(() => {
-    if (!supabase) { setChecking(false); return }
+    if (!supabase) {
+      setChecking(false)
+      return
+    }
     let mounted = true
     const auth = supabase.auth.onAuthStateChange((_event, next) => {
       if (!mounted) return
       setSession(next)
       setChecking(false)
     })
-    void supabase.auth.getSession().then(({ data, error: sessionError }) => {
-      if (!mounted) return
-      setSession(data.session)
-      setError(sessionError?.message ?? null)
-      setChecking(false)
-    }).catch((caught: unknown) => {
-      if (!mounted) return
-      setError(caught instanceof Error ? caught.message : 'No se pudo comprobar la sesión.')
-      setChecking(false)
-    })
-    return () => { mounted = false; auth.data.subscription.unsubscribe() }
+    void supabase.auth
+      .getSession()
+      .then(({ data, error: sessionError }) => {
+        if (!mounted) return
+        setSession(data.session)
+        setError(sessionError?.message ?? null)
+        setChecking(false)
+      })
+      .catch((caught: unknown) => {
+        if (!mounted) return
+        setError(caught instanceof Error ? caught.message : 'No se pudo comprobar la sesión.')
+        setChecking(false)
+      })
+    return () => {
+      mounted = false
+      auth.data.subscription.unsubscribe()
+    }
   }, [])
 
   useEffect(() => {
-    if (!session || mismatch) { setSyncReady(false); return }
+    if (!session || mismatch) {
+      setSyncReady(false)
+      return
+    }
     let mounted = true
     setSyncReady(false)
     void syncFinanceNow().then(() => {
       if (mounted) setSyncReady(true)
     })
-    return () => { mounted = false }
-  }, [session?.user.id, mismatch])
+    return () => {
+      mounted = false
+    }
+  }, [
+    session?.user.id,
+    mismatch,
+  ])
 
   async function google() {
     if (!supabase) return
@@ -54,7 +71,10 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       const redirectTo = 'fine://cloud-auth'
       const { data, error: authError } = await supabase.auth.signInWithOAuth({
         provider: 'google',
-        options: { redirectTo, skipBrowserRedirect: true },
+        options: {
+          redirectTo,
+          skipBrowserRedirect: true,
+        },
       })
       if (authError) throw authError
       if (!data.url) throw new Error('No se pudo iniciar el acceso con Google.')
@@ -64,7 +84,11 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
       if (!code) throw new Error('Google no devolvió el código de acceso.')
       const exchanged = await supabase.auth.exchangeCodeForSession(
         code,
-        data.flowId ? { flowId: data.flowId } : undefined,
+        data.flowId
+          ? {
+              flowId: data.flowId,
+            }
+          : undefined,
       )
       if (exchanged.error) throw exchanged.error
     } catch (caught) {
@@ -74,21 +98,36 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
 
   async function changeAccount() {
     if (!supabase) return
-    const { error: signOutError } = await supabase.auth.signOut({ scope: 'local' })
+    const { error: signOutError } = await supabase.auth.signOut({
+      scope: 'local',
+    })
     if (signOutError) setError(signOutError.message)
-    else { setSession(null); setError(null) }
+    else {
+      setSession(null)
+      setError(null)
+    }
   }
 
   if (!supabase || checking || !session || mismatch || !syncReady) {
-    const mode = !supabase ? 'unavailable' : checking || (session && !mismatch) ? 'loading' : mismatch ? 'mismatch' : 'ready'
-    return <>
-      <StatusBar style='light' backgroundColor='#090909' />
-      <Onboarding mode={mode} error={error} onGoogle={google} onChangeAccount={changeAccount} />
-    </>
+    const mode = !supabase
+      ? 'unavailable'
+      : checking || (session && !mismatch)
+        ? 'loading'
+        : mismatch
+          ? 'mismatch'
+          : 'ready'
+    return (
+      <>
+        <StatusBar style='light' backgroundColor='#090909' />
+        <Onboarding mode={mode} error={error} onGoogle={google} onChangeAccount={changeAccount} />
+      </>
+    )
   }
 
-  return <>
-    <StatusBar style='dark' backgroundColor='#f6f6f6' />
-    {children}
-  </>
+  return (
+    <>
+      <StatusBar style='dark' backgroundColor='#f6f6f6' />
+      {children}
+    </>
+  )
 }
