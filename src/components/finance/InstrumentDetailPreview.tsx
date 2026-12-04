@@ -8,6 +8,7 @@ import { formatShortDateKey, localDateKey } from '@/features/finance/dates'
 import {
   type BillingCycle,
   completedScheduledOccurrenceKeys,
+  currentStatementDebtCents,
   type Ledger,
   projectedCardPayments,
   statementAmountCents,
@@ -126,6 +127,7 @@ export function InstrumentDetailPreview({
         }
         amountCents={account?.balanceCents ?? card?.currentDebtCents ?? 0}
         isCreditCard={Boolean(card)}
+        amountDueCents={card ? currentStatementDebtCents(ledger, card.id, todayKey) : undefined}
         showImage={false}
         actions={
           account

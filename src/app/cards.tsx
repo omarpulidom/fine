@@ -39,6 +39,7 @@ import {
   confirmCycleStatement,
   createBillingCycle,
   createCreditCard,
+  currentStatementDebtCents,
   deleteCardActivity,
   deleteCreditCard,
   type CardRemovalTarget,
@@ -670,6 +671,7 @@ export default function CardsScreen() {
                 bank={getCardDesign(card.cardDesignId)?.bank ?? 'Banco no especificado'}
                 amountCents={card.currentDebtCents}
                 isCreditCard
+                amountDueCents={currentStatementDebtCents(ledger, card.id, todayKey)}
                 image={getCardDesign(card.cardDesignId)?.image}
                 showImage={false}
                 actions={[
@@ -876,7 +878,7 @@ export default function CardsScreen() {
               <View style={{ flexDirection: 'row', gap: 16 }}>
                 <View style={{ flex: 1 }}>
                   <Text style={{ height: 54, paddingTop: 19, fontFamily: medium,
-                    fontSize: 13, color: MUTED, textAlignVertical: 'bottom' }}>Deuda actual</Text>
+                    fontSize: 13, color: MUTED, textAlignVertical: 'bottom' }}>Deuda total</Text>
                   <Field value={debt} onChangeText={setDebt} placeholder='0.00' decimal />
                 </View>
                 <View style={{ flex: 1 }}>
@@ -893,7 +895,7 @@ export default function CardsScreen() {
                   fontSize: 12,
                 }}
               >
-                La deuda actual incluye la del corte anterior. Esta última se proyecta en la fecha límite; el resto queda para próximos cortes.
+                La deuda total incluye la del corte anterior. Esta última se proyecta en la fecha límite; el resto queda para próximos cortes.
               </Text>
             </>
           )}

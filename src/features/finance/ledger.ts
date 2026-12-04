@@ -365,6 +365,13 @@ export function statementAmountCents(ledger: Ledger, cycleId: string): number {
   )
 }
 
+export function currentStatementDebtCents(ledger: Ledger, cardId: string, todayKey: string): number {
+  const cycle = ledger.cycles
+    .filter((item) => item.cardId === cardId && item.cutoffDate <= todayKey)
+    .sort((left, right) => right.cutoffDate.localeCompare(left.cutoffDate))[0]
+  return cycle ? Math.max(0, statementAmountCents(ledger, cycle.id) - cycle.paidAmountCents) : 0
+}
+
 function automaticCycles(ledger: Ledger, card: CreditCard, today: string): BillingCycle[] {
   if (!card.billingRule) return []
   const existingMonths = new Set(

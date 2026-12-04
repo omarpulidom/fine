@@ -52,7 +52,7 @@ function InstrumentListRow({
     <Pressable
       onPress={() => measure(onPress)}
       accessibilityRole='button'
-      accessibilityLabel={`${name}, ${bank}, ${isCreditCard ? 'deuda actual' : 'saldo actual'} ${formatMoney(amountCents)}`}
+      accessibilityLabel={`${name}, ${bank}, ${isCreditCard ? 'deuda total' : 'saldo actual'} ${formatMoney(amountCents)}`}
       style={{
         minHeight: 78,
         flexDirection: 'row',
@@ -92,7 +92,7 @@ function InstrumentListRow({
       </View>
       <View style={{ maxWidth: 112, alignItems: 'flex-end' }}>
         <Text style={{ fontFamily: regular, fontSize: 10, color: muted }}>
-          {isCreditCard ? 'Deuda actual' : 'Saldo actual'}
+          {isCreditCard ? 'Deuda total' : 'Saldo actual'}
         </Text>
         <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7}
           style={{ fontFamily: semibold, fontSize: 14, color: ink, marginTop: 4 }}>
