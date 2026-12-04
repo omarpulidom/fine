@@ -14,7 +14,9 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { subscribeSync } from "@/lib/cloud/financeSync";
 import Svg, { Circle, Line, Path } from "react-native-svg";
 import { AccountsHub, getAccountsHubHeight } from "@/components/finance/AccountsHub";
+import { DailyMovementsSheet } from "@/components/finance/DailyMovementsSheet";
 import { ScheduledMovementsList } from "@/components/finance/ScheduledMovementsList";
+import { dailyMovements } from "@/features/finance/dailyMovements";
 import { formatDateDisplay, localDateKey } from "@/features/finance/dates";
 import { liquidityHistory } from "@/features/finance/history";
 import {
@@ -68,6 +70,7 @@ export default function HomeTab() {
   const [skippedOccurrences, setSkippedOccurrences] = useState(getSkippedOccurrences);
   const [selectedDay, setSelectedDay] = useState(0);
   const [badgeWidth, setBadgeWidth] = useState(80);
+  const [showDayDetails, setShowDayDetails] = useState(false);
   const [horizonDays, setHorizonDays] = useState<30 | 60 | 90 | 180>(30);
   const [today, setToday] = useState(() => new Date());
   useFocusEffect(
@@ -144,43 +147,18 @@ export default function HomeTab() {
       ledger.cardActivity
         .filter((activity) => activity.effectiveDate === selectedDateKey && activity.type === "payment")
         .reduce((sum, activity) => sum + activity.amountCents, 0);
-  const selectedConcepts = (type: "income" | "expense") => {
-    const descriptions = selectedDay > 0
-      ? [
-          ...movements
-            .filter((movement) =>
-              movement.type === type &&
-              !movement.cardId &&
-              occurrenceDatesThrough(movement, selectedDateKey).some((date) =>
-                date === selectedDateKey && !completedOccurrences.has(`${movement.id}:${date}`),
-              ),
-            )
-            .map((movement) => movement.description),
-          ...(type === "expense"
-            ? cardPayments
-                .filter((payment) => payment.date === selectedDateKey && payment.amountCents > 0)
-                .map((payment) => {
-                  const cardId = ledger.cycles.find((cycle) => cycle.id === payment.cycleId)?.cardId;
-                  const cardName = ledger.cards.find((card) => card.id === cardId)?.name;
-                  return cardName ? `Pago ${cardName}` : "Pago de tarjeta";
-                })
-            : []),
-        ]
-      : [
-          ...ledger.completedMovements
-            .filter((movement) => movement.effectiveDate === selectedDateKey && movement.type === type)
-            .map((movement) => movement.description),
-          ...(type === "expense"
-            ? ledger.cardActivity
-                .filter((activity) => activity.effectiveDate === selectedDateKey && activity.type === "payment")
-                .map((activity) => activity.description || "Pago de tarjeta")
-            : []),
-        ];
-    return [...new Set(descriptions.map((description) => description.trim()).filter(Boolean))].join(", ") ||
-      (type === "income" ? "Ingreso" : "Gasto");
-  };
-  const incomeConcept = selectedIncomeCents > 0 ? selectedConcepts("income") : "";
-  const expenseConcept = selectedExpenseCents > 0 ? selectedConcepts("expense") : "";
+  const incomeAmount = selectedIncomeCents > 0 ? `+${formatMoney(selectedIncomeCents)}` : "";
+  const expenseAmount = selectedExpenseCents > 0 ? `−${formatMoney(selectedExpenseCents)}` : "";
+  const selectedMovements = showDayDetails
+    ? dailyMovements({
+        ledger,
+        movements,
+        cardPayments,
+        completedOccurrences,
+        date: selectedDateKey,
+        today: todayKey,
+      })
+    : [];
 
   const chartPadding = 12;
   const historyDays = Math.max(0, history.length - 1);
@@ -442,123 +420,150 @@ export default function HomeTab() {
           >
             <View style={{ width: chartWidth, height: carouselHeight }}>
               <View style={{ flex: 1, justifyContent: "center" }}>
-                <View
-                  accessibilityLabel={`Gráfica de liquidez de los próximos ${horizonDays} días. Desliza para seleccionar una fecha.`}
-                  style={{
-                    marginTop: 10,
-                    height: 258,
-                  }}
-                  onStartShouldSetResponder={() => true}
-                  onResponderGrant={(event) => {
-                    setChartGestureActive(true);
-                    chartTouchStart.current = {
-                      x: event.nativeEvent.pageX,
-                      y: event.nativeEvent.pageY,
-                    };
-                    if (balanceCents !== null) selectAt(event.nativeEvent.locationX);
-                  }}
-                  onResponderMove={(event) => {
-                    if (balanceCents !== null) selectAt(event.nativeEvent.locationX);
-                  }}
-                  onResponderRelease={() => setChartGestureActive(false)}
-                  onResponderTerminate={() => setChartGestureActive(false)}
-                  onResponderTerminationRequest={(event) => {
-                    const horizontal = Math.abs(event.nativeEvent.pageX - chartTouchStart.current.x);
-                    const vertical = Math.abs(event.nativeEvent.pageY - chartTouchStart.current.y);
-                    return vertical > horizontal;
-                  }}
-                >
-                  <Svg width={chartWidth} height={236}>
-                    <Line
-                      x1={chartPadding}
-                      x2={chartWidth - chartPadding}
-                      y1={baselineY}
-                      y2={baselineY}
-                      stroke="#c8c8c8"
-                      strokeWidth={1.5}
-                      strokeDasharray="1 10"
-                      strokeLinecap="round"
-                    />
-                    {paymentDayIndices.map((day) => {
-                      const x = todayX + (day / horizonDays) * (chartWidth - chartPadding - todayX);
-                      return (
-                        <Line
-                          key={`card-payment-${day}`}
-                          x1={x}
-                          x2={x}
-                          y1={28}
-                          y2={baselineY}
-                          stroke="#929292"
-                          strokeWidth={1.5}
-                          strokeDasharray="2 5"
-                        />
-                      );
-                    })}
-                    {balanceCents !== null && (
-                      <>
-                        <Path
-                          d={historyPath}
-                          stroke={INK}
-                          strokeWidth={3.5}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          fill="none"
-                        />
-                        <Path
-                          d={incomePath}
-                          stroke="#c6c6c6"
-                          strokeWidth={2.5}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          fill="none"
-                        />
-                        <Path
-                          d={expensePath}
-                          stroke="#a4a4a4"
-                          strokeWidth={2.5}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          fill="none"
-                        />
-                        <Path
-                          d={chartPath}
-                          stroke={INK}
-                          strokeWidth={3.5}
-                          strokeLinecap="round"
-                          strokeLinejoin="round"
-                          fill="none"
-                        />
-                        <Line
-                          x1={selectedX}
-                          x2={selectedX}
-                          y1={28}
-                          y2={baselineY}
-                          stroke={paymentDayIndices.includes(selectedDay) ? "#737373" : "#c5c5c5"}
-                          strokeWidth={1}
-                        />
-                        <Circle
-                          cx={selectedX}
-                          cy={yForBalance(selectedBalance ?? 0)}
-                          r={5}
-                          fill={INK}
-                        />
-                      </>
-                    )}
-                  </Svg>
-                  {balanceCents !== null && (selectedIncomeCents > 0 || selectedExpenseCents > 0) && (
+                <View style={{ marginTop: 10 }}>
+                  <View
+                    accessibilityLabel={`Gráfica de liquidez de los próximos ${horizonDays} días. Desliza para seleccionar una fecha.`}
+                    style={{ height: 258 }}
+                    onStartShouldSetResponder={() => true}
+                    onResponderGrant={(event) => {
+                      setChartGestureActive(true);
+                      chartTouchStart.current = {
+                        x: event.nativeEvent.pageX,
+                        y: event.nativeEvent.pageY,
+                      };
+                      if (balanceCents !== null) selectAt(event.nativeEvent.locationX);
+                    }}
+                    onResponderMove={(event) => {
+                      if (balanceCents !== null) selectAt(event.nativeEvent.locationX);
+                    }}
+                    onResponderRelease={() => setChartGestureActive(false)}
+                    onResponderTerminate={() => setChartGestureActive(false)}
+                    onResponderTerminationRequest={(event) => {
+                      const horizontal = Math.abs(event.nativeEvent.pageX - chartTouchStart.current.x);
+                      const vertical = Math.abs(event.nativeEvent.pageY - chartTouchStart.current.y);
+                      return vertical > horizontal;
+                    }}
+                  >
+                    <Svg width={chartWidth} height={236}>
+                      <Line
+                        x1={chartPadding}
+                        x2={chartWidth - chartPadding}
+                        y1={baselineY}
+                        y2={baselineY}
+                        stroke="#c8c8c8"
+                        strokeWidth={1.5}
+                        strokeDasharray="1 10"
+                        strokeLinecap="round"
+                      />
+                      {paymentDayIndices.map((day) => {
+                        const x = todayX + (day / horizonDays) * (chartWidth - chartPadding - todayX);
+                        return (
+                          <Line
+                            key={`card-payment-${day}`}
+                            x1={x}
+                            x2={x}
+                            y1={28}
+                            y2={baselineY}
+                            stroke="#929292"
+                            strokeWidth={1.5}
+                            strokeDasharray="2 5"
+                          />
+                        );
+                      })}
+                      {balanceCents !== null && (
+                        <>
+                          <Path
+                            d={historyPath}
+                            stroke={INK}
+                            strokeWidth={3.5}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            fill="none"
+                          />
+                          <Path
+                            d={incomePath}
+                            stroke="#c6c6c6"
+                            strokeWidth={2.5}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            fill="none"
+                          />
+                          <Path
+                            d={expensePath}
+                            stroke="#a4a4a4"
+                            strokeWidth={2.5}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            fill="none"
+                          />
+                          <Path
+                            d={chartPath}
+                            stroke={INK}
+                            strokeWidth={3.5}
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            fill="none"
+                          />
+                          <Line
+                            x1={selectedX}
+                            x2={selectedX}
+                            y1={28}
+                            y2={baselineY}
+                            stroke={paymentDayIndices.includes(selectedDay) ? "#737373" : "#c5c5c5"}
+                            strokeWidth={1}
+                          />
+                          <Circle
+                            cx={selectedX}
+                            cy={yForBalance(selectedBalance ?? 0)}
+                            r={5}
+                            fill={INK}
+                          />
+                        </>
+                      )}
+                    </Svg>
                     <View
-                      pointerEvents="none"
-                      accessible
-                      accessibilityLabel={[
-                        selectedIncomeCents > 0 ? `${incomeConcept}, ingreso ${formatMoney(selectedIncomeCents)}` : null,
-                        selectedExpenseCents > 0 ? `${expenseConcept}, gasto ${formatMoney(selectedExpenseCents)}` : null,
-                      ].filter(Boolean).join(", ")}
+                      style={{
+                        flexDirection: "row",
+                        justifyContent: "space-between",
+                        paddingHorizontal: 4,
+                      }}
+                    >
+                      <Text
+                        style={{
+                          color: MUTED,
+                          fontFamily: font.regular,
+                          fontSize: 12,
+                        }}
+                      >
+                        Historial
+                      </Text>
+                      <Text
+                        style={{
+                          color: MUTED,
+                          fontFamily: font.regular,
+                          fontSize: 12,
+                        }}
+                      >
+                        {horizonDays} días
+                      </Text>
+                    </View>
+                  </View>
+                  {balanceCents !== null && (incomeAmount || expenseAmount) ? (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel={`Movimientos del día, ${[incomeAmount, expenseAmount].filter(Boolean).join(", ")}`}
+                      accessibilityHint="Abre el detalle de los movimientos"
+                      onPress={() => setShowDayDetails(true)}
                       onLayout={(event) => setBadgeWidth(event.nativeEvent.layout.width)}
+                      hitSlop={{ top: 6, bottom: 6 }}
                       style={{
                         position: "absolute",
                         top: 0,
                         left: Math.max(0, Math.min(chartWidth - badgeWidth, selectedX - badgeWidth / 2)),
-                        alignItems: "flex-start",
+                        flexDirection: "row",
+                        alignItems: "center",
+                        gap: 8,
+                        minHeight: 32,
                         maxWidth: chartWidth,
                         borderRadius: 999,
                         backgroundColor: INK,
@@ -566,54 +571,21 @@ export default function HomeTab() {
                         paddingVertical: 6,
                       }}
                     >
-                      {selectedIncomeCents > 0 && (
-                        <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
-                          <Text numberOfLines={1} style={{ color: "#d0d0d0", fontFamily: font.regular, fontSize: 11, flexShrink: 1, maxWidth: 150 }}>
-                            {incomeConcept}
-                          </Text>
+                      <View style={{ gap: 2 }}>
+                        {incomeAmount ? (
                           <Text style={{ color: "#fff", fontFamily: "Inter_300Light", fontSize: 14 }}>
-                            +{formatMoney(selectedIncomeCents)}
+                            {incomeAmount}
                           </Text>
-                        </View>
-                      )}
-                      {selectedExpenseCents > 0 && (
-                        <View style={{ flexDirection: "row", alignItems: "center", gap: 8, marginTop: selectedIncomeCents > 0 ? 2 : 0 }}>
-                          <Text numberOfLines={1} style={{ color: "#aaa", fontFamily: font.regular, fontSize: 11, flexShrink: 1, maxWidth: 150 }}>
-                            {expenseConcept}
-                          </Text>
+                        ) : null}
+                        {expenseAmount ? (
                           <Text style={{ color: "#aaa", fontFamily: "Inter_300Light", fontSize: 14 }}>
-                            −{formatMoney(selectedExpenseCents)}
+                            {expenseAmount}
                           </Text>
-                        </View>
-                      )}
-                    </View>
-                  )}
-                  <View
-                    style={{
-                      flexDirection: "row",
-                      justifyContent: "space-between",
-                      paddingHorizontal: 4,
-                    }}
-                  >
-                    <Text
-                      style={{
-                        color: MUTED,
-                        fontFamily: font.regular,
-                        fontSize: 12,
-                      }}
-                    >
-                      Historial
-                    </Text>
-                    <Text
-                      style={{
-                        color: MUTED,
-                        fontFamily: font.regular,
-                        fontSize: 12,
-                      }}
-                    >
-                      {horizonDays} días
-                    </Text>
-                  </View>
+                        ) : null}
+                      </View>
+                      <Icon.CaretDownIcon size={13} color="#ddd" />
+                    </Pressable>
+                  ) : null}
                 </View>
               </View>
 
@@ -662,7 +634,9 @@ export default function HomeTab() {
                   ))}
                   {paymentDayIndices.length > 0 && (
                     <View style={{ flexDirection: "row", alignItems: "center", gap: 5 }}>
-                      <View style={{ height: 12, borderLeftWidth: 1.5, borderLeftColor: "#929292", borderStyle: "dashed" }} />
+                      <Svg width={2} height={12}>
+                        <Line x1={1} y1={0} x2={1} y2={12} stroke="#929292" strokeWidth={1.5} strokeDasharray="2 3" />
+                      </Svg>
                       <Text style={{ color: MUTED, fontFamily: font.regular, fontSize: 11 }}>Pago tarjeta</Text>
                     </View>
                   )}
@@ -805,7 +779,12 @@ export default function HomeTab() {
           </Pressable>
         </View>
       </ScrollView>
-
+      <DailyMovementsSheet
+        visible={showDayDetails}
+        onClose={() => setShowDayDetails(false)}
+        dateLabel={formatDay(selectedDate)}
+        movements={selectedMovements}
+      />
     </SafeAreaView>
   );
 }
