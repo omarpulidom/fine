@@ -12,7 +12,7 @@ import Svg, { Path } from 'react-native-svg'
 import { GoogleLogoIcon } from 'phosphor-react-native'
 
 type Props = {
-  mode: 'ready' | 'loading' | 'unavailable' | 'mismatch'
+  mode: 'ready' | 'unavailable' | 'mismatch'
   error?: string | null
   onGoogle: () => Promise<void>
   onChangeAccount: () => Promise<void>
@@ -157,17 +157,7 @@ export function Onboarding({ mode, error, onGoogle, onChangeAccount }: Props) {
             dispositivo y se sincronizarán con tu cuenta.
           </Text>
 
-          {mode === 'loading' ? (
-            <View
-              style={{
-                height: 60,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <ActivityIndicator color='#fff' />
-            </View>
-          ) : mode === 'unavailable' ? (
+          {mode === 'unavailable' ? (
             <Text
               style={{
                 color: '#c4c4c4',

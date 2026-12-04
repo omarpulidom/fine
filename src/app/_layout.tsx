@@ -10,7 +10,7 @@ import { InstrumentDetailTransitionProvider } from '@/components/finance/Instrum
 import { AuthGate } from '@/components/auth/AuthGate'
 import { startFinanceSync } from '@/lib/cloud/financeSync'
 
-SplashScreen.preventAutoHideAsync()
+void SplashScreen.preventAutoHideAsync()
 
 function RootStack() {
   return (
@@ -30,15 +30,6 @@ export default function RootLayout() {
   useEffect(() => {
     return startFinanceSync()
   }, [])
-
-  useEffect(() => {
-    if (loaded || error) {
-      SplashScreen.hideAsync()
-    }
-  }, [
-    loaded,
-    error,
-  ])
 
   if (!loaded && !error) {
     return null
