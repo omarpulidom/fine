@@ -17,8 +17,8 @@ export function DailyMovementsSheet({
   return (
     <AppBottomSheet visible={visible} onClose={onClose} dark>
       <Text accessibilityRole="header" style={[styles.text, styles.heading]}>{dateLabel}</Text>
-      {movements.map(({ id, description, amountCents, charges }) => (
-        <View key={id} style={styles.movement}>
+      {movements.map(({ id, description, amountCents, charges }, index) => (
+        <View key={id} style={index < movements.length - 1 ? styles.movement : undefined}>
           <View style={styles.row}>
             <Text style={[styles.text, styles.description]}>{description}</Text>
             <Text style={[styles.text, styles.amount, amountCents < 0 && styles.muted]}>
