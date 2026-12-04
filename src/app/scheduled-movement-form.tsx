@@ -43,7 +43,7 @@ export default function ScheduledMovementFormScreen() {
           <Icon.XIcon size={23} color='#101010' />
         </Pressable>
       </View>
-      <ScrollView keyboardShouldPersistTaps='handled' showsVerticalScrollIndicator={false}
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps='handled' showsVerticalScrollIndicator={false}
         contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: 48 }}>
         <ScheduledMovementForm
           todayKey={todayKey}

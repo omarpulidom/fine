@@ -495,6 +495,8 @@ export default function AccountsScreen() {
       <ScrollView
         style={{ flex: 1, backgroundColor: BACKGROUND }}
         nestedScrollEnabled
+        automaticallyAdjustKeyboardInsets={create === '1'}
+        keyboardShouldPersistTaps={create === '1' ? 'handled' : undefined}
         contentContainerStyle={{
           paddingHorizontal: 24,
           paddingBottom: 40,

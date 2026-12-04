@@ -73,7 +73,7 @@ function CardFormContainer({ standalone, visible, onClose, children }: {
 }) {
   const content = <StandaloneFormContext.Provider value={standalone}>{children}</StandaloneFormContext.Provider>
   return standalone ? (
-    <ScrollView style={{ flex: 1 }} keyboardShouldPersistTaps='handled'
+    <ScrollView style={{ flex: 1 }} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps='handled'
       contentContainerStyle={{ paddingHorizontal: 24, paddingTop: 12, paddingBottom: 48 }}>
       {content}
     </ScrollView>

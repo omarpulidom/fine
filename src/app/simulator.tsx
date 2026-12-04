@@ -309,7 +309,8 @@ export default function SimulatorScreen() {
 
   if (formOpen) return (
     <SafeAreaView style={{ flex: 1, backgroundColor: '#f6f6f6' }}>
-      <ScrollView contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 60 }} keyboardShouldPersistTaps='handled'>
+      <ScrollView automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps='handled'
+        contentContainerStyle={{ paddingHorizontal: 24, paddingBottom: 60 }}>
         <Pressable onPress={() => setFormOpen(false)} style={{ marginTop: 16, marginBottom: 30 }} accessibilityRole='button' accessibilityLabel='Volver al simulador'>
           <Icon.ArrowLeftIcon size={22} color={ink} />
         </Pressable>
